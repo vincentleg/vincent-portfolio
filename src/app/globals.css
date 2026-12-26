@@ -80,3 +80,4 @@ main{position:relative;z-index:1}.band{padding:clamp(76px,10vw,150px) var(--edge
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}.sig-chosen,.sig-loop,.sig-line{stroke-dashoffset:0!important}.sig-packet{transform:translateX(150px)}}
 
 @media(max-width:379px){.site-header nav{gap:14px}.site-header nav>a[href='/work']{display:none}}
+@media(max-width:760px) and (max-height:700px) and (max-aspect-ratio:86/100){.arrival-world,.arrival-meta{display:none}.arrival h2{font-size:32px}.arrival-hook{font-size:16.5px}.arrival-actions{gap:4px 20px;margin:10px 0 6px}.arrival-actions .enter{flex:0 0 auto;min-height:48px;padding:0 20px}.threshold h1{font-size:12vw}.threshold-line{margin:10px 0 16px}}
