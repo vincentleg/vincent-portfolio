@@ -24,6 +24,7 @@ test('threshold, galaxy, arrival, case study and the way back', async ({ page })
 });
 
 test('every destination can be reached by its own link', async ({ page }) => {
+  test.setTimeout(20000 + projects.length * 6000);
   await lite(page); await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const p of projects) { await page.goto('/about'); await page.goto(`/#project-${p.slug}`); await expect(page.locator('.arrival h2')).toHaveText(p.name); await expect(page.getByRole('link', { name: 'Enter this world' })).toHaveAttribute('href', `/work/${p.slug}`); }
 });

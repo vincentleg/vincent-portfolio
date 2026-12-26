@@ -207,7 +207,7 @@ export class UniverseEngine {
     const names = spots.flatMap(spot => {
       const element = labelElements.get(spot.site.slug); if (!element) return []; let size = this.labelSizes.get(spot.site.slug); if (!size) { size = [element.offsetWidth, element.offsetHeight]; if (size[0]) this.labelSizes.set(spot.site.slug, size); }
       const [w, h] = size, gap = spot.r * .72 + 3, offsets: [number, number][] = []; for (const push of [0, h * .8, h * 1.7]) for (const lean of [-.5, -.15, -.85]) offsets.push([w * lean, gap + push], [w * lean, -gap - h - push]); offsets.push([gap, -h / 2], [-gap - w, -h / 2]);
-      const boxes = offsets.map(([dx, dy]) => { const x = THREE.MathUtils.clamp(spot.x + dx, 8, Math.max(8, this.width - w - 8)), y = spot.y + dy; return [x, y, x + w, y + h]; });
+      const boxes = offsets.map(([dx, dy]) => { const x = THREE.MathUtils.clamp(spot.x + dx, 8, Math.max(8, this.width - w - 8)), y = THREE.MathUtils.clamp(spot.y + dy, 68, Math.max(68, this.height - h - 60)); return [x, y, x + w, y + h]; });
       return [{ site: spot.site, element, boxes }];
     });
     // Each pass lets every name react to where the others stand, so late names do not inherit bad places.
