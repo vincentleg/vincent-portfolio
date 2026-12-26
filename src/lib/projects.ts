@@ -70,6 +70,31 @@ const entries: Project[] = [
     copy: { problemTitle: ['A shared world.', 'A shared challenge.'], approachLabel: 'THE FOUNDING VISION', approachTitle: ['Collective intelligence.', 'Accountable progress.'], methodTitle: 'The current prototype', stackLabel: 'PROTOTYPE FOUNDATIONS', workflowTitle: 'A parallel Earth. A shared future.', nextTitle: ['A planetary ambition.', 'Built together.'] },
   },
   {
+    slug: 'responsive-utility', name: 'Responsive Utility',
+    group: 'Web & commerce', date: '2026-12', featured: true,
+    category: 'Professional Web Development', status: 'Live site · professional project', accent: '#97d9c3', sourceReview: 'December 26, 2026',
+    hook: 'Predict. Simulate. Protect.',
+    summary: 'Designed and developed an immersive bilingual corporate website for Responsive Utility, a French deeptech company specializing in predictive AI, energy digital twins and critical infrastructure resilience, ahead of CES 2027 in Las Vegas.',
+    image: '/media/responsive-utility-home.webp', imageAlt: 'Authentic Responsive Utility English homepage: the headline “Predict. Simulate. Protect.” beside an interactive 3D energy model with a hospital, housing, public buildings, an industrial site and renewable generation.',
+    caption: 'Live-site English homepage, captured after full load · Vercel · December 26, 2026. The 3D scene is an illustrative model with no real data, as labeled on the site.',
+    gallery: [], links: [{ label: 'View the site', href: 'https://responsive-utility-website.vercel.app/en/', kind: 'demo' }, { label: 'CES 2027 experience', href: 'https://responsive-utility-website.vercel.app/ces/', kind: 'demo' }, { label: 'GitHub', href: `${github}/responsive-utility-website`, kind: 'repo' }],
+    stack: ['Astro', 'TypeScript', 'Three.js', 'WebGL', 'CSS', 'Vercel'],
+    problem: 'Responsive Utility works across energy, deeptech and sustainability. Predictive AI, digital twins and infrastructure resilience are hard to grasp from text alone, and the company needed to be clear to hospitals, public bodies and industrial sites, in French and English, before CES 2027.',
+    decision: 'Let visitors explore the subject before reading about it. Interactive 3D and thermal scenes introduce the ideas, a corporate site carries the detail, and a dedicated CES 2027 microsite speaks to visitors in Las Vegas.',
+    approach: 'A corporate website and interactive digital experience, designed and developed for Responsive Utility, combining premium web design, interactive 3D energy infrastructure visualizations, thermal analysis comparisons, educational digital twin experiences and a dedicated CES 2027 microsite. Astro serves static French and English pages. The Three.js scene on the homepage loads after the page itself, with a still image as fallback. Educational visuals are labeled as illustrative wherever they do not use real data.',
+    next: 'Present the experience at CES 2027 in Las Vegas, January 6–9, then move the site from its Vercel address to the company’s official domain.',
+    flow: [{ title: 'Explore', text: 'Turn an interactive 3D energy model and switch between normal operation, extreme heat and a grid under stress.' }, { title: 'Compare', text: 'Slide between architecture, technical, thermal and after-intervention views of a building.' }, { title: 'Understand', text: 'Follow illustrated scenarios for hospitals, public buildings and industrial sites.' }, { title: 'Meet', text: 'Use the CES 2027 microsite to prepare a conversation with the team.' }],
+    ledger: [
+      { capability: 'Bilingual FR/EN corporate website', status: 'Live', evidence: 'The English homepage was opened and captured on December 26, 2026.', href: 'https://responsive-utility-website.vercel.app/en/' },
+      { capability: 'Interactive 3D energy infrastructure', status: 'Live · illustrative', evidence: 'A Three.js scene with three operating scenarios. The site states that it uses no real data and is not a simulation engine.', href: 'https://responsive-utility-website.vercel.app/en/' },
+      { capability: 'Thermal analysis comparisons', status: 'Live · illustrative', evidence: 'The CES microsite compares building views with a relative color palette. It shows no measurements or temperatures.', href: 'https://responsive-utility-website.vercel.app/ces/' },
+      { capability: 'Dedicated CES 2027 microsite', status: 'Live', evidence: 'Separate navigation and visual identity, opened and checked on December 26, 2026.', href: 'https://responsive-utility-website.vercel.app/ces/' },
+      { capability: 'Source code', status: 'Public repository', evidence: 'Astro, TypeScript and Three.js sources, with documentation of content sources and tests.', href: 'https://github.com/vincentleg/responsive-utility-website' },
+      { capability: 'Responsive Utility’s own technology', status: 'Outside this project', evidence: 'This project covers the website and its educational visuals. The company’s predictive models and scientific results are its own and were not evaluated here.' }
+    ],
+    copy: { problemTitle: ['Complex science.', 'One clear story.'], approachLabel: 'THE DESIGN DECISION', approachTitle: ['Show the system.', 'Then explain it.'], methodTitle: 'Design and development', stackLabel: 'TECHNOLOGIES', workflowTitle: 'From first look to conversation.', nextTitle: ['Next stop:', 'Las Vegas.'] }
+  },
+  {
     slug: 'red-queen', name: 'RED QUEEN', group: 'AI products & agents', date: '2026-10', featured: true, related: [{ slug: 'escape-room', reason: 'Recovery that has to prove itself' }],
     category: 'AI Agents / Harness Engineering', status: 'Live demo · hackathon prototype', accent: '#d65468',
     hook: 'Every fix must survive its own attack.',

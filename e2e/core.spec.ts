@@ -36,7 +36,7 @@ test('CORE is the flagship with authentic media, accurate scope and direct live 
   const rows = page.locator('.pindex-row');
   await expect(rows.first()).toHaveAttribute('href', 'https://creationofrebornearth.com');
   await expect(rows.first()).toHaveAttribute('target', '_blank');
-  await expect(rows.locator('.pindex-name')).toHaveText(['COREFlagship Project', 'RED QUEEN', 'PLOT TWIST', 'ESCAPE ROOM', 'ORQO', 'Intent Firewall', 'Handshake', 'Steward', 'Notebook from the Valley', 'Wines Horizon']);
+  await expect(rows.locator('.pindex-name')).toHaveText(['COREFlagship Project', 'Responsive Utility', 'RED QUEEN', 'PLOT TWIST', 'ESCAPE ROOM', 'ORQO', 'Intent Firewall', 'Handshake', 'Steward', 'Notebook from the Valley', 'Wines Horizon']);
   await expect(page.locator('.project-chapter').first()).toHaveAttribute('id', 'project-core');
   await page.locator('#project-core summary').click();
   for (const title of ['Vision', 'The World', 'The Civilization', 'The Intelligence', 'From Simulation to Reality', 'The Long-Term Ambition']) {
