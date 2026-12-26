@@ -1,5 +1,13 @@
 # First-version validation
 
+## Security, links and galaxy — December 26, 2026
+
+- Next.js 16.4.0 → 16.5.3, semver → 7.8.6, sharp → 0.35.6. `npm audit`: 0 vulnerabilities.
+- `npm run build`, `npm run typecheck`: passed. No ESLint configuration or unit-test runner exists in this project.
+- Playwright: 31 passed, 3 skipped by design (layout-specific tests), 0 failed. `scale.spec.ts` derives its expectations from the project data.
+- Fixed: planets stacked in the top-left corner when the homepage was opened after another page. Checked in Chromium and WebKit at 1440, 390 and 360 px, on first load, second navigation and back.
+- All external project and evidence links answer HTTP 200 anonymously. CORE and Wines Horizon state “Private repository”.
+
 ## CORE V9 integration — October 17, 2026
 
 - `npm run build`, `npm run typecheck` and `git diff --check`: passed.

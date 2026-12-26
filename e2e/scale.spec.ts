@@ -67,5 +67,5 @@ test('keyboard: index rows drive the preview stage; filters narrow the work grid
 
 test('fixtures are present only when explicitly enabled', async ({ page }) => {
   for (const route of ['/', '/work']) { await page.goto(route); await expect(page.getByText(/Fixture Project/).first()).toHaveCount(fixtures ? 1 : 0); }
-  if (fixtures) { const r = await page.goto(`/work/fixture-project-${total}`); expect(r?.status()).toBe(200); await expect(page.locator('.case-hero .signature svg')).toBeVisible(); }
+  if (fixtures) { const r = await page.goto(`/work/${projects[total - 1].slug}`); expect(r?.status()).toBe(200); await expect(page.locator('.case-hero .signature svg')).toBeVisible(); }
 });
