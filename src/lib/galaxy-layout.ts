@@ -16,13 +16,19 @@ export const futurePlanetSlots = outerOrbits.flatMap((orbit, ring) =>
   }))
 );
 const innerRingCount = 10;
-const coreGap = 11.2;
+const ringSeconds = 233;
+// Wide layouts: the ring leaves coreGap around CORE (phase 75), and both turn at the same speed so they never meet.
+const coreGap = 17.5;
+// Compact layouts are static: CORE joins the ring and every planet gets an equal share of it.
+const compactStep = 100 / (innerRingCount + 1);
 export function projectOrbit(index: number) {
-  if (index === 0) return { x: 30, y: 37, phase: 75, seconds: 291 };
-  // The ring keeps a gap of coreGap around CORE (phase 75) so its neighbours never cover it.
+  if (index === 0) return { x: 30, y: 37, phase: 75, compactPhase: 75, seconds: ringSeconds };
   if (index <= innerRingCount) {
     const slot = (index + 1) % innerRingCount;
-    return { phase: (75 + coreGap / 2 + slot * (100 - coreGap) / (innerRingCount - 1)) % 100, seconds: 233 };
+    return {
+      phase: (75 + coreGap / 2 + slot * (100 - coreGap) / (innerRingCount - 1)) % 100,
+      compactPhase: (75 + (slot + 1) * compactStep) % 100, seconds: ringSeconds,
+    };
   }
   return futurePlanetSlots[index - 6] ?? {
     x: 178 + Math.floor((index - 21) / 6) * 25,
