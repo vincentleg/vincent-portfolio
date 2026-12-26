@@ -56,6 +56,19 @@ function Notebook() {
   </svg>;
 }
 
+// Three circles of elements around a void, after the site's magic observatory; one composition is lit.
+function Amidonia() {
+  return <svg viewBox="0 0 400 300">
+    <circle className="sig-side" cx="200" cy="150" r="112"/><circle className="sig-side" cx="200" cy="150" r="76" opacity=".5"/><circle className="sig-side" cx="200" cy="150" r="40" opacity=".35"/>
+    <g className="sig-grid"><path d="M200 38V262M88 150H312M121 71L279 229M279 71L121 229"/></g>
+    <path className="sig-chosen" d="M172 122L200 74L121 71L124 150L172 178"/>
+    <g className="sig-critic"><path d="M200 110V38"/><circle cx="200" cy="38" r="3"/></g>
+    <g className="sig-ends">{[[172, 122], [228, 122], [228, 178], [172, 178], [200, 74], [276, 150], [200, 226], [124, 150], [121, 71], [279, 71], [279, 229], [121, 229]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i < 4 ? 5 : 4}/>)}</g>
+    <circle className="sig-approve" cx="200" cy="150" r="14"/>
+    <g className="sig-label"><T x={200} y={22} a="middle">LORE</T><T x={76} y={153} a="end">RULES</T><T x={324} y={153}>PLAY</T><T x={200} y={288} a="middle">ONE CONNECTED WORLD</T></g>
+  </svg>;
+}
+
 // Fallback for projects without a bespoke diagram: an orbit around a core, labelled with the project's group.
 function Generic({ label }: { label: string }) {
   return <svg viewBox="0 0 400 300">
@@ -67,7 +80,7 @@ function Generic({ label }: { label: string }) {
   </svg>;
 }
 
-const map: Record<string, () => React.ReactElement> = { orqo: Orqo, 'intent-firewall': Intent, handshake: Handshake, steward: Steward, 'notebook-from-the-valley': Notebook };
+const map: Record<string, () => React.ReactElement> = { amidonia: Amidonia, orqo: Orqo, 'intent-firewall': Intent, handshake: Handshake, steward: Steward, 'notebook-from-the-valley': Notebook };
 
 export function Signature({ slug, caption = true, className = '', fallbackLabel = 'Project' }: { slug: string; caption?: boolean; className?: string; fallbackLabel?: string }) {
   const Diagram = map[slug];

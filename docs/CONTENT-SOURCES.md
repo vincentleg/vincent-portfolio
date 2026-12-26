@@ -33,3 +33,10 @@ Each case study has a Verification Ledger in `src/lib/projects.ts`; preserve the
 ## Project signature diagrams (added October 8, 2026)
 
 `src/components/signature.tsx` draws one conceptual SVG per project from that project's documented workflow (the `flow` steps and ledger in `src/lib/projects.ts`). Each is captioned "Conceptual diagram · documented workflow". They are illustrations, not product screenshots, and imply no additional runtime capability.
+
+## AMIDONIA (added December 26, 2026)
+
+- Read-only review of the private local repository and of the public site. The repository is private: the case study shows no GitHub link.
+- Vincent’s role is the design and development of the website. The universe, lore, rules and illustrations belong to Pierre-Marie.
+- Counts come from the build and the live pages: 181 pages per language, 10 places, 13 peoples, 13 elements, 52 creatures, 10 creator steps, 111 passing tests.
+- Limits kept visible: provisional map borders, English translation not yet approved by the author. Not claimed: audience, results or testimonials.

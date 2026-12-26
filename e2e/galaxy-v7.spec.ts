@@ -10,14 +10,14 @@ test('V7 galaxy: spatial zoom, previews, LinkedIn and scrolling', async ({ page,
   const area = page.locator('.galaxy-viewport');
   await area.scrollIntoViewIfNeeded();
   const nodes = page.locator('.galaxy-project');
-  await expect(nodes).toHaveCount(11);
-  await expect(page.locator('.future-planet')).toHaveCount(10);
-  await expect(page.locator('.project-chapter')).toHaveCount(11);
+  await expect(nodes).toHaveCount(12);
+  await expect(page.locator('.future-planet')).toHaveCount(9);
+  await expect(page.locator('.project-chapter')).toHaveCount(12);
   await expect(page.locator('.future-planet a, .future-planet img')).toHaveCount(0);
   const slider = page.getByRole('slider', { name: 'Galaxy zoom' });
   await expect(slider).toHaveValue('100');
   const realPositions = await nodes.evaluateAll(elements => elements.map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y]; }));
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 11; i++) {
     const node = nodes.nth(i);
     if (isMobile) await node.tap(); else await node.hover();
     const preview = page.locator('.galaxy-preview');

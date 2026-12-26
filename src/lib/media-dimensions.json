@@ -62,5 +62,29 @@
   "/media/responsive-utility-home.webp": {
     "width": 1800,
     "height": 1125
+  },
+  "/media/amidonia-home.webp": {
+    "width": 1800,
+    "height": 1125
+  },
+  "/media/amidonia-nations.webp": {
+    "width": 1800,
+    "height": 1125
+  },
+  "/media/amidonia-magic.webp": {
+    "width": 1800,
+    "height": 1125
+  },
+  "/media/amidonia-pantheon.webp": {
+    "width": 1800,
+    "height": 1125
+  },
+  "/media/amidonia-creator.webp": {
+    "width": 1800,
+    "height": 1125
+  },
+  "/media/amidonia-peoples.webp": {
+    "width": 1800,
+    "height": 1125
   }
 }

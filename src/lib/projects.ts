@@ -95,6 +95,47 @@ const entries: Project[] = [
     copy: { problemTitle: ['Complex science.', 'One clear story.'], approachLabel: 'THE DESIGN DECISION', approachTitle: ['Show the system.', 'Then explain it.'], methodTitle: 'Design and development', stackLabel: 'TECHNOLOGIES', workflowTitle: 'From first look to conversation.', nextTitle: ['Next stop:', 'Las Vegas.'] }
   },
   {
+    slug: 'amidonia', name: 'AMIDONIA',
+    group: 'Web & commerce', date: '2026-12', featured: true,
+    category: 'Immersive Web Experience / Interactive Platform', status: 'Live site · non-commercial', accent: '#e3c27a', sourceReview: 'December 26, 2026',
+    hook: 'A living world, turned into an interface.',
+    summary: 'Designed and developed an immersive bilingual platform for Amidonia, a fantasy tabletop role-playing game created by Pierre-Marie. A dense rulebook becomes a world to explore: an interactive map, a magic observatory, a divine genealogy and a rules-aware character creator.',
+    image: '/media/amidonia-home.webp', imageAlt: 'Authentic Amidonia English homepage: the golden Amidonia title over an illustrated fantasy city with airships, waterfalls and domed towers, with buttons to create a character or explore the universe.',
+    caption: 'Live-site English homepage, captured after full load · Vercel · December 26, 2026. Universe and illustrations: Pierre-Marie.',
+    gallery: [
+      { src: '/media/amidonia-nations.webp', alt: 'Interactive map of Amidonia with the nation of Arcadia highlighted among ten labeled places.', caption: 'The map of nations. Hovering over a place outlines it; a click opens its story. The site labels the borders as provisional.' },
+      { src: '/media/amidonia-magic.webp', alt: 'The Flux observatory with the Shadow element selected and its composition lit through Nature, Ice, Water, Earth and Wind.', caption: 'The Flux observatory. Choosing one of thirteen elements lights up everything it is made of.' },
+      { src: '/media/amidonia-pantheon.webp', alt: 'Pantheon genealogy with three Primordial gods and their descendants connected by golden lines on a night sky.', caption: 'The pantheon as a family tree, with search, zoom and separate line styles for attested and reported lineage.' },
+      { src: '/media/amidonia-creator.webp', alt: 'Character creator at the race step, with Karéon selected and a parchment character sheet updated beside the choices.', caption: 'The character creator. Each choice is checked against the rules and appears on the sheet right away.' },
+      { src: '/media/amidonia-peoples.webp', alt: 'Illustrated portrait cards of the peoples of Amidonia, including Anthryos, Orkhan, Sylfaril and Ashuras.', caption: 'The thirteen playable peoples, each opening its own illustrated chapter.' }
+    ],
+    links: [{ label: 'View the site', href: 'https://amidonia-site.vercel.app', kind: 'demo' }, { label: 'English version', href: 'https://amidonia-site.vercel.app/en/', kind: 'demo' }],
+    stack: ['Astro', 'React', 'TypeScript', 'Interactive SVG', 'CSS', 'Vercel'],
+    presentation: [
+      { title: 'My role', text: 'UX/UI design, content architecture, front-end development, interactive visualizations, the character engine and deployment. The universe, lore, game rules and illustrations belong to Pierre-Marie.' },
+      { title: 'A world to navigate', text: 'An interactive SVG map leads to ten illustrated places. History unfolds as a horizontal timeline, and peoples, trades, brotherhoods and a bestiary of 52 creatures are linked to one another.' },
+      { title: 'Systems made visible', text: 'The Flux observatory reveals how thirteen magical elements combine. The pantheon is a genealogy that can be searched, zoomed and explored by keyboard.' },
+      { title: 'A character engine', text: 'Ten guided steps, from level 0 to 20. The engine checks each choice, cites the rulebook page and never silently erases a decision. The sheet updates live, then prints or exports.' },
+      { title: 'Rules at the table', text: 'A light Table mode favors quick reading during play. The searchable web rulebook and its downloadable PDF are built from the same structured content.' },
+      { title: 'Two languages, any screen', text: 'Every page exists in French and English, and the build stops if a translation is missing. Layouts and touch interactions adapt from desktop to phone.' }
+    ],
+    problem: 'Amidonia’s universe lives in a long, dense players’ book: nations, gods, peoples, magic and closely connected rules. Newcomers need a way in, while players at the table need one precise answer without losing the thread.',
+    decision: 'Give each kind of knowledge the form that explains it best. Geography becomes a map, magic becomes a constellation, lineage becomes a tree and character rules become a guided tool, all within one visual language.',
+    approach: 'Astro generates static pages from typed, structured content that keeps its rulebook page references. React is reserved for the character creator, whose rules engine is a set of pure TypeScript functions kept separate from the interface. The map, observatory and genealogy use SVG and light scripts, with keyboard access and reduced-motion support.',
+    next: 'Refine the provisional map borders and the English translation with Pierre-Marie, whose French text remains the reference, before the site opens to search engines.',
+    flow: [{ title: 'Discover', text: 'Enter through the illustrated cover and choose a chapter.' }, { title: 'Explore', text: 'Travel through nations, gods, elements and creatures.' }, { title: 'Create', text: 'Build a character with guidance from the rules engine.' }, { title: 'Play', text: 'Switch to Table mode, print the sheet and look up a rule.' }],
+    ledger: [
+      { capability: 'Bilingual FR/EN website', status: 'Live', evidence: '181 pages generated in each language. The site states that the English translation has not yet been approved by the author.', href: 'https://amidonia-site.vercel.app/en/' },
+      { capability: 'Interactive map of nations', status: 'Live · provisional borders', evidence: 'Ten places respond to hover, touch and keyboard. The site states that the borders await the author’s validation.', href: 'https://amidonia-site.vercel.app/en/nations' },
+      { capability: 'Magic observatory and pantheon', status: 'Live', evidence: 'Element selection and the genealogy were opened and captured on December 26, 2026.', href: 'https://amidonia-site.vercel.app/en/pantheon' },
+      { capability: 'Character creator', status: 'Live', evidence: 'Race and trade choices updated the sheet during review. Characters stay in the visitor’s browser.', href: 'https://amidonia-site.vercel.app/en/creer' },
+      { capability: 'Automated checks', status: 'Passing', evidence: '111 tests cover areas such as the rules engine, content fidelity, navigation and translations. All passed locally on December 26, 2026.' },
+      { capability: 'Source code', status: 'Private repository', evidence: 'Reviewed locally for this case study. The code is not publicly available.' },
+      { capability: 'Universe, rules and illustrations', status: 'Outside my authorship', evidence: 'Created or supplied by Pierre-Marie. This case study covers the design and development of the website.' }
+    ],
+    copy: { problemTitle: ['A vast world.', 'One way in.'], approachLabel: 'THE DESIGN DECISION', approachTitle: ['Don’t just tell it.', 'Let people explore it.'], methodTitle: 'Design and development', stackLabel: 'TECHNOLOGIES', workflowTitle: 'From lore to play.', nextTitle: ['The next chapter,', 'with its author.'] }
+  },
+  {
     slug: 'red-queen', name: 'RED QUEEN', group: 'AI products & agents', date: '2026-10', featured: true, related: [{ slug: 'escape-room', reason: 'Recovery that has to prove itself' }],
     category: 'AI Agents / Harness Engineering', status: 'Live demo · hackathon prototype', accent: '#d65468',
     hook: 'Every fix must survive its own attack.',
