@@ -43,7 +43,7 @@ const entries: Project[] = [
     stack: ['Interactive 3D Earth', 'MapLibre', 'Evidence provenance', 'Deterministic verification', 'Human review'],
     problem: 'Humanity’s challenges cross disciplines, institutions and borders. CORE’s long-term entrepreneurial vision is a shared world where people can connect questions to evidence, challenge ideas and contribute to solutions together.',
     decision: 'Connect an explorable parallel Earth to a transparent process of investigation, simulation, criticism and human review. The world gives context; the evidence and decision process connect an idea to a possible real-world outcome.',
-    approach: 'The public repository documents a 3D Earth, San Francisco navigation, virtual agent profiles and recorded activities, evidence-linked investigations in San Francisco and New York, deterministic decision gateways, bounded scientific laboratory experiments and recorded decision dossiers. Public agent activities replay recordings; some local workflows use model-assisted agents. Independent validation and human authorization remain necessary before real infrastructure changes.',
+    approach: 'The prototype includes a 3D Earth, San Francisco navigation, virtual agent profiles and recorded activities, evidence-linked investigations in San Francisco and New York, deterministic decision gateways, bounded scientific laboratory experiments and recorded decision dossiers. Public agent activities replay recordings; some local workflows use model-assisted agents. Independent validation and human authorization remain necessary before real infrastructure changes.',
     next: 'Build toward an accessible, participatory planetary civilization of collective intelligence. Future work includes expert and community participation, transparent contribution histories, carefully reviewed proposals and independently measured outcomes. Calibration, public participation services and real-world validation remain open work; CORE Genesis remains a future organizational concept.',
     presentation: [
       { title: 'Vision', text: 'Build a parallel Earth where human and artificial intelligence collaborate to address real-world challenges. This is my most ambitious, long-term entrepreneurial project: a participatory civilization of collective intelligence, developed through an evolving prototype.' },
@@ -66,6 +66,7 @@ const entries: Project[] = [
       { capability: 'Scientific experiments and decision dossiers', status: 'Bounded prototype', evidence: 'The laboratory compares baselines and variants, retains dissent and verifies results by recalculation. Synthetic traffic and sourced historical energy exercises are not calibrated field outcomes.', href: 'https://creationofrebornearth.com/progress.html' },
       { capability: 'Real-world authorization and impact', status: 'Human review required / impact not established', evidence: 'Deterministic gateways check proposals; independent validation and human authorization are required for real infrastructure changes. No autonomous infrastructure control or proven real-world impact is claimed.', href: 'https://creationofrebornearth.com/progress.html' },
       { capability: 'Participation, Business and Genesis', status: 'Long-term vision', evidence: 'Public participation, professional organizational workflows and Genesis are wider ambitions. The local synthetic contribution foundation does not establish public accounts, community adoption or a deployed autonomous company.', href: 'https://creationofrebornearth.com/plans.html' },
+      { capability: 'Source code', status: 'Private repository', evidence: 'The code is not publicly available. The linked pages of the public site document the prototype and its limits.' },
     ],
     copy: { problemTitle: ['A shared world.', 'A shared challenge.'], approachLabel: 'THE FOUNDING VISION', approachTitle: ['Collective intelligence.', 'Accountable progress.'], methodTitle: 'The current prototype', stackLabel: 'PROTOTYPE FOUNDATIONS', workflowTitle: 'A parallel Earth. A shared future.', nextTitle: ['A planetary ambition.', 'Built together.'] },
   },
@@ -303,7 +304,7 @@ const entries: Project[] = [
     summary: 'Redesign of a wine trading and export website: premium visual identity, bilingual catalogue, administration of estates and cuvées, and generation of internal draft quotes.',
     image: '/media/wines-horizon-home.webp', imageAlt: 'Authentic Wines Horizon homepage: a full-screen vineyard village photograph, the gold Wines Horizon logo, and the headline “Des terroirs vivants. De nouveaux horizons.”',
     caption: 'Live-site homepage, captured after full load · Hostinger · October 12, 2026. The site requires an access code.',
-    gallery: [], links: [{ label: 'View the site', href: 'https://coral-owl-986439.hostingersite.com/', kind: 'demo' }, { label: 'GitHub', href: `${github}/wines-horizon`, kind: 'repo' }],
+    gallery: [], links: [{ label: 'View the site', href: 'https://coral-owl-986439.hostingersite.com/', kind: 'demo' }],
     stack: ['React', 'TypeScript', 'PHP', 'SQLite'],
     problem: 'A wine merchant presents family estates to importers and trade buyers. The catalogue, the photography and every commercial request need to feel premium in two languages, while prices and trade conditions stay private.',
     decision: 'Separate what visitors see from what the business manages. The public site is an immersive bilingual brochure with a selection and request flow; prices, conditions and quote documents live only in an authenticated administration.',
@@ -317,7 +318,8 @@ const entries: Project[] = [
       { capability: 'Internal draft-quote PDFs', status: 'Live · internal', evidence: 'Generated for Wines Horizon and downloadable only from the authenticated administration. No prices or client data are shown here.' },
       { capability: 'Administration of content, media and pricing', status: 'Live · internal', evidence: 'Estates, cuvées, variants, pages and media are managed with draft and publish states; pricing stays private.' },
       { capability: 'Content history and backups', status: 'Live · internal', evidence: 'Every content change is versioned with compare and restore; backups capture the SQLite database and media with integrity checks.' },
-      { capability: 'Email notifications', status: 'Not configured', evidence: 'SMTP is not set up. Requests and PDFs are stored without sending any email, and visitors are told so.' }
+      { capability: 'Email notifications', status: 'Not configured', evidence: 'SMTP is not set up. Requests and PDFs are stored without sending any email, and visitors are told so.' },
+      { capability: 'Source code', status: 'Private repository', evidence: 'The code is not publicly available.' }
     ]
   }
 ];
