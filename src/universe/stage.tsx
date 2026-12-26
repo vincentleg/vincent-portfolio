@@ -46,7 +46,7 @@ export function Stage({ projects, children }: { projects: StageProject[]; childr
       {flat && project.still && <Image className="arrival-still" src={project.still} alt="" width={900} height={900} priority/>}
       <p className="arrival-world">{project.world}</p><h2>{project.name}</h2><p className="arrival-hook">{project.hook}</p>
       <p className="arrival-meta">{project.category}<span>{project.status}</span></p>
-      <div className="arrival-actions"><Link className="enter" href={`/work/${project.slug}`}><span>Enter this world</span></Link>{project.destination && <a className="quiet-link" href={project.destination.href} target="_blank" rel="noopener noreferrer">{project.destination.label}<span aria-hidden="true"> ↗</span></a>}</div>
+      <div className="arrival-actions"><Link className="enter" href={`/work/${project.slug}`}><span>Enter this world</span></Link>{project.destination && <a className="quiet-link" href={project.destination.href} target="_blank" rel="noopener noreferrer">{project.destination.label}</a>}</div>
       <div className="arrival-nav"><button type="button" onClick={() => step(-1)} aria-label="Previous destination">←</button><span>{index + 1} of {projects.length}</span><button type="button" onClick={() => step(1)} aria-label="Next destination">→</button><a href="#galaxy" className="quiet-link" onClick={follow('#galaxy')}>Back to the galaxy</a></div>
     </article>}
     {flying && <button type="button" className="skip-flight" onClick={() => flightControl.skip()}>Skip</button>}

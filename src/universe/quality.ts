@@ -22,7 +22,7 @@ export type Verdict = { scale: number } | { tier: Tier } | { settle: true } | nu
 /** Judges windows of real frame times. Lowers resolution first, then the tier; as a last resort asks for still frames. */
 export class FrameBudget {
   private frames: number[] = []; private elapsed = 0; private slow = 0; private fast = 0; private pausedUntil = 0;
-  scale = 1; lastMedian = 0;
+  scale = 1; lastMedian = 0; private limit = 25; private before = 0;
   constructor(public tier: Tier, private automatic: boolean) {}
   pause(now: number, ms = 1200) { this.pausedUntil = now + ms; this.frames = []; this.elapsed = 0; }
   sample(now: number, ms: number): Verdict {
@@ -31,10 +31,13 @@ export class FrameBudget {
     if (this.elapsed < 900 || this.frames.length < 8) return null;
     const median = this.frames.sort((a, b) => a - b)[this.frames.length >> 1];
     this.lastMedian = median; this.frames = []; this.elapsed = 0;
-    this.slow = median > 25 ? this.slow + (median > 60 ? 2 : 1) : 0;
+    // Browsers may cap the display at 30 fps (iPhone Low Power Mode). If less resolution bought no time, it was a cap: undo and accept it.
+    if (this.before) { const capped = median > this.before * .9 && median < 36; this.before = 0; if (capped) { this.limit = 37; this.scale = 1; this.slow = 0; this.pause(now, 500); return { scale: 1 }; } }
+    this.slow = median > this.limit ? this.slow + (median > 60 ? 2 : 1) : 0;
     this.fast = median < 14 ? this.fast + 1 : 0;
     if (this.slow >= 2) {
       this.slow = 0;
+      if (this.limit === 25 && this.scale === 1) this.before = median;
       if (this.scale > .7) { this.scale = median > 60 ? .7 : this.scale - .15; this.pause(now, 500); return { scale: this.scale }; }
       const next = this.automatic ? lower[this.tier] : null;
       if (next) { this.scale = 1; this.pause(now); return { tier: next }; }

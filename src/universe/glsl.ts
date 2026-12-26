@@ -72,7 +72,7 @@ void main(){
   color = mix(uLow * (.7 + field * .6), uMid * (.35 + field * .8), land); h = land * .5 + field * .2; relief = .02; gloss = (1. - land) * .7;
   float coast = smoothstep(.1, .45, land) * smoothstep(.95, .55, land);
   float city = smoothstep(.62, .82, vnoise(p * 16. + uSeed)) * land, wave = .5 + .5 * sin(uTime * .8 - length(p - normalize(vec3(-.45, .6, .65))) * 9.);
-  emit = uHigh * land * mix(.22, dotMask * .75, fade) + uLight * city * mix(.4, dotMask * 2., fade) * (.6 + .4 * wave) + uHigh * coast * .5;
+  emit = uHigh * land * mix(.22, dotMask * .75, fade) + uLight * city * mix(.12, dotMask * 1.7, fade) * (.6 + .4 * wave) + uHigh * coast * .5;
   float grid = smoothstep(.985, 1., max(abs(sin(uv.x * 75.398)), abs(sin(uv.y * 37.699)))); emit += uHigh * grid * .07 * (1. - land);
 #else
   // Circuit: a dark machine world whose hexagonal grid carries energy.

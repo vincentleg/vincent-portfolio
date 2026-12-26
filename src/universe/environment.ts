@@ -19,7 +19,7 @@ export function bakeReflections(renderer: THREE.WebGLRenderer) {
 }
 
 function cloudTexture() {
-  const size = 128, canvas = document.createElement('canvas'); canvas.width = canvas.height = size; const context = canvas.getContext('2d')!, rnd = random(9);
+  const size = 128, canvas = document.createElement('canvas'); canvas.width = canvas.height = size; const context = canvas.getContext('2d')!, rnd = random(9); context.fillStyle = '#000'; context.fillRect(0, 0, size, size);
   for (let i = 0; i < 46; i++) { const a = rnd() * 6.28, d = rnd() * rnd() * 38, r = 9 + rnd() * 20, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d * .8, g = context.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,255,255,${.05 + rnd() * .08})`); g.addColorStop(1, 'rgba(255,255,255,0)'); context.fillStyle = g; context.fillRect(0, 0, size, size); }
   return new THREE.CanvasTexture(canvas);
 }

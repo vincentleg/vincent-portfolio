@@ -10,7 +10,7 @@ import { createWorld, disposeTree, type World } from './worlds';
 
 export type Destination = { slug: string; accent: string; category: string };
 type Pose = { position: THREE.Vector3; look: THREE.Vector3; fov: number; x: number; y: number };
-type Site = { slug: string; at: THREE.Vector3; size: number; extent: number; key: THREE.Vector3; focusKey: THREE.Vector3; orbit: THREE.LineLoop<THREE.BufferGeometry, THREE.LineBasicMaterial>; world: World | null; light: number; slot: number };
+type Site = { slug: string; at: THREE.Vector3; size: number; extent: number; key: THREE.Vector3; focusKey: THREE.Vector3; orbit: THREE.LineLoop<THREE.BufferGeometry, THREE.LineBasicMaterial>; world: World | null; light: number; slot: number; shown: number };
 type Flight = { from: Pose; to: Pose; control: THREE.Vector3; t: number; seconds: number; warp: number };
 
 const UP = new THREE.Vector3(0, 1, 0), GALAXY_KEY = new THREE.Vector3(-.55, .62, .56).normalize();
@@ -26,7 +26,7 @@ export class UniverseEngine {
   private sky!: THREE.WebGLCubeRenderTarget; private reflections!: THREE.WebGLRenderTarget; private earth: THREE.Texture;
   private galaxy!: ReturnType<typeof createGalaxy>; private gate!: ReturnType<typeof createGate>; private streaks!: ReturnType<typeof createStreaks>;
   private sun = new THREE.DirectionalLight('#dceaff', 2.6);
-  private sites: Site[] = []; private place: Place = { kind: 'ambient' }; private current = pose(); private flight: Flight | null = null; private arrived = false;
+  private sites: Site[] = []; private place: Place = { kind: 'ambient' }; private requested = false; private current = pose(); private flight: Flight | null = null; private arrived = false;
   private width = 0; private height = 0; private portrait: boolean | null = null; private active = true; private still = false; private dirty = true;
   private frameId = 0; private last = 0; private azimuth = 0; private tilt = 0; private parallaxX = 0; private parallaxY = 0; private building = false; private disposed = false; private slotsAt = 0; private ready = false;
   private labelSizes = new Map<string, [number, number]>(); private observer: ResizeObserver;
@@ -82,16 +82,16 @@ export class UniverseEngine {
     this.sites = this.destinations.map((item, index) => {
       const at = new THREE.Vector3(...destinationPosition(index, count, portrait)), identity = identityOf({ ...item }), previous = old.get(item.slug);
       if (previous) { this.scene.remove(previous.orbit); disposeTree(previous.orbit); }
-      const [sx, sz] = portrait ? [.56, 1.12] : [1.16, .92], radius = Math.hypot(at.x / sx, at.z / sz), points = Array.from({ length: 160 }, (_, i) => { const a = i / 160 * Math.PI * 2; return new THREE.Vector3(Math.cos(a) * radius * sx, at.y, Math.sin(a) * radius * sz); });
+      const [sx, sz] = portrait ? [.52, 1.26] : [1.16, .92], radius = Math.hypot(at.x / sx, at.z / sz), points = Array.from({ length: 160 }, (_, i) => { const a = i / 160 * Math.PI * 2; return new THREE.Vector3(Math.cos(a) * radius * sx, at.y, Math.sin(a) * radius * sz); });
       const orbit = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color: item.accent, transparent: true, opacity: .06, depthWrite: false, blending: THREE.AdditiveBlending })); this.scene.add(orbit);
-      const site: Site = { slug: item.slug, at, size: identity.size, extent: identity.size * 1.6, key: previous?.key ?? GALAXY_KEY.clone(), focusKey: new THREE.Vector3(), orbit, world: previous?.world ?? null, light: previous?.light ?? 0, slot: 0 };
+      const site: Site = { slug: item.slug, at, size: identity.size, extent: identity.size * 1.6, key: previous?.key ?? GALAXY_KEY.clone(), focusKey: new THREE.Vector3(), orbit, world: previous?.world ?? null, light: previous?.light ?? 0, slot: 0, shown: 1 };
       if (site.world) { site.world.group.position.copy(at); site.extent = identity.size * site.world.extent; }
       return site;
     });
   }
   private async buildNext() {
     if (this.building) return; const wanted = 'slug' in this.place ? this.place.slug : null, single = this.place.kind === 'world' && this.still;
-    const site = this.sites.find(s => !s.world && s.slug === wanted) ?? (single || (this.flight && this.ready) ? undefined : this.sites.find(s => !s.world)); if (!site) return;
+    const site = this.sites.find(s => !s.world && s.slug === wanted) ?? (single ? undefined : this.sites.find(s => !s.world)); if (!site) return;
     this.building = true; const item = this.destinations.find(d => d.slug === site.slug)!, identity = identityOf(item);
     const world = createWorld(identity, seedOf(site.slug), { key: site.key, settings: this.settings, earth: this.earth, environment: this.reflections.texture, time: this.time });
     world.group.scale.setScalar(identity.size); world.group.position.copy(site.at); const tier = this.tier;
@@ -106,8 +106,8 @@ export class UniverseEngine {
 
   // ---- camera -------------------------------------------------------------------------------------------------
   private galaxyPose() {
-    const portrait = this.portrait!, elevation = portrait ? .98 : .5, fov = portrait ? 44 : 38, probe = this.camera.clone() as THREE.PerspectiveCamera; probe.clear();
-    const side = portrait ? 50 : Math.min(110, this.width * .09), top = portrait ? 104 : 104, bottom = portrait ? 138 : 122;
+    const portrait = this.portrait!, elevation = portrait ? .98 : .5, fov = portrait ? 44 : 38, probe = new THREE.PerspectiveCamera(fov, 1, .1, 400);
+    const side = portrait ? 50 : Math.min(110, this.width * .09), short = this.height < 500, top = short ? 78 : 104, bottom = portrait ? 138 : short ? 62 : 122;
     const room = [2 - side * 4 / this.width, 2 - (top + bottom) * 2 / this.height], centre = (bottom - top) / this.height;
     probe.fov = fov; probe.aspect = this.width / this.height; const direction = new THREE.Vector3(0, Math.sin(elevation), Math.cos(elevation)), v = new THREE.Vector3(), result = pose(); result.fov = fov;
     for (let distance = 18; distance < 400; distance *= 1.03) {
@@ -122,7 +122,7 @@ export class UniverseEngine {
     if (place.kind === 'galaxy') return galaxy;
     const axis = galaxy.position.clone().normalize(), distance = galaxy.position.length();
     if (place.kind === 'threshold') { copyPose(out, galaxy); out.position.copy(axis).multiplyScalar(distance + 14 + (portrait ? 40 : 30)); out.fov = 40; out.x = 0; out.y = portrait ? .2 : .13; return out; }
-    if (place.kind === 'ambient') { out.position.set(distance * .72, distance * .2, distance * .5); out.look.set(0, 0, 0); out.fov = 40; out.x = portrait ? 0 : .3; out.y = portrait ? .3 : .1; return out; }
+    if (place.kind === 'ambient') { out.position.set(distance * .72, distance * .2, distance * .5); out.look.set(0, 0, 0); out.fov = 40; out.x = portrait ? .1 : .42; out.y = portrait ? .64 : .46; return out; }
     const site = this.sites.find(s => s.slug === place.slug); if (!site) return galaxy;
     const near = place.kind === 'world', outward = site.at.clone().setY(0).normalize().applyAxisAngle(UP, near ? -.5 : .62); outward.y = near ? .16 : .3; outward.normalize();
     out.fov = near ? 34 : 38; const share = portrait ? Math.min(near ? .4 : .34, .86 * aspect) : Math.min(near ? .8 : .66, .5 * aspect);
@@ -130,7 +130,7 @@ export class UniverseEngine {
     site.focusKey.copy(outward).applyAxisAngle(UP, -1.02); site.focusKey.y = .5; site.focusKey.normalize(); return out;
   }
   go(place: Place) {
-    if (placeKey(place) === placeKey(this.place) && this.arrived) return;
+    this.requested = true; if (placeKey(place) === placeKey(this.place) && this.arrived) return;
     const from = this.place, first = !this.arrived; this.place = place; if (!this.width) return;
     steering.azimuth = steering.tilt = 0; const to = this.goal(place);
     if (first) {
@@ -155,7 +155,7 @@ export class UniverseEngine {
     if (width < 2 || height < 2) return; if (!force && width === this.width && height === this.height) return;
     this.width = width; this.height = height; const portrait = width / height < .86; if (portrait !== this.portrait) this.arrange(portrait);
     this.applyResolution(); this.camera.aspect = width / height; this.labelSizes.clear(); this.budget.pause(performance.now(), 800);
-    if (this.arrived) { this.flight = null; setUniverse({ flying: false }); copyPose(this.current, this.goal(this.place)); } else this.go(this.place); this.invalidate();
+    if (this.arrived) { this.flight = null; setUniverse({ flying: false }); copyPose(this.current, this.goal(this.place)); } else if (this.requested) this.go(this.place); this.invalidate();
   }
   private applyResolution() { const ratio = Math.min(devicePixelRatio || 1, this.settings.maxPixelRatio) * this.budget.scale; this.renderer.setPixelRatio(ratio); if (this.composer) this.composer.setSize(this.width, this.height, false); else this.renderer.setSize(this.width, this.height, false); this.stats.scale = this.budget.scale; }
 
@@ -189,12 +189,16 @@ export class UniverseEngine {
     for (const site of this.sites) {
       const wanted = site.slug === chosen ? 1 : 0, bright = wanted || (site.slug === hover ? .7 : 0); site.light += (bright - site.light) * (delta ? 1 - Math.exp(-delta * 6) : 1); site.key.lerpVectors(GALAXY_KEY, site.focusKey, wanted ? Math.min(1, site.light) : 0).normalize();
       site.orbit.material.opacity = chosen && !wanted ? .025 : .075 + site.light * .6; site.orbit.visible = this.place.kind !== 'world' && this.place.kind !== 'ambient'; site.world?.update(this.time.value, delta, site.light);
+      // Neighbours step aside when they would sit behind the text of the chosen world.
+      let shown = 1; if (chosen && !wanted) { const near = this.sites.find(other => other.slug === chosen)!; this.probe.copy(near.at).project(camera); const cx = this.probe.x, cy = this.probe.y, aspect = this.width / this.height; this.probe.copy(site.at).project(camera); if ((this.portrait ? this.probe.y < .02 : this.probe.x < .06) || this.probe.y > .74 || Math.hypot((this.probe.x - cx) * aspect, this.probe.y - cy) < .95) shown = 0; if (this.probe.z > 1) shown = 1; }
+      if (this.place.kind === 'ambient') { this.probe.copy(site.at).project(camera); if (this.probe.y < (this.portrait ? .56 : .1) || this.probe.y > .82 || (!this.portrait && this.probe.x < .3)) shown = 0; }
+      site.shown += (shown - site.shown) * (delta ? 1 - Math.exp(-delta * 7) : 1); if (site.world) { site.world.group.visible = site.shown > .02; site.world.group.scale.setScalar(site.size * Math.max(site.shown, .001)); }
     }
     const focus = this.sites.find(s => s.slug === chosen); this.sun.position.copy(focus ? focus.key : GALAXY_KEY).multiplyScalar(50); this.sun.target.position.set(0, 0, 0); if (focus) { this.sun.position.add(focus.at); this.sun.target.position.copy(focus.at); }
   }
   private gateAt: THREE.Vector3 | null = null; private gateFor = '';
   private goalAxis() { const id = `${this.width}x${this.height}`; if (this.gateFor !== id || !this.gateAt) { const p = this.galaxyPose().position; this.gateAt = p.clone().normalize().multiplyScalar(p.length() + 14); this.gateFor = id; } return this.gateAt; }
-  hover: string | null = null;
+  private probe = new THREE.Vector3(); hover: string | null = null;
   private render() { this.renderer.info.reset(); if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); this.stats.calls = this.renderer.info.render.calls; this.stats.triangles = this.renderer.info.render.triangles; }
 
   /** Names are real links in the page; this keeps them beside their world without overlapping. */
@@ -214,7 +218,7 @@ export class UniverseEngine {
     if (decide) for (let pass = 0; pass < 4; pass++) names.forEach((name, index) => {
       let best = Infinity, slot = name.site.slot;
       name.boxes.forEach((box, k) => {
-        let cost = Math.max(0, 80 - box[1]) * 80 + Math.max(0, box[3] - this.height + 100) * 40 + k * 7 + (k === name.site.slot ? -14 : 0);
+        let cost = Math.max(0, 80 - box[1]) * 80 + Math.max(0, box[3] - this.height + (this.height < 500 ? 56 : 100)) * 40 + k * 5 + Math.max(0, Math.hypot((box[0] + box[2]) / 2 - spots[index].x, (box[1] + box[3]) / 2 - spots[index].y) - spots[index].r) * 6 + (k === name.site.slot ? -14 : 0);
         taken.forEach(world => { cost += overlap(box, world); }); names.forEach((other, j) => { if (j !== index) cost += overlap(box, other.boxes[other.site.slot]) * 9; });
         if (cost < best) { best = cost; slot = k; }
       }); name.site.slot = slot;

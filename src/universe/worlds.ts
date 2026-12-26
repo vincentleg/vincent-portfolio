@@ -35,7 +35,7 @@ export function createWorld(identity: Identity, seed: number, kit: Kit): World {
   };
   const air = (radius = 1, thickness = .17, strength = .9, tint = rim) => new THREE.Mesh(new THREE.SphereGeometry(radius * (1 + thickness), 48, 32), new THREE.ShaderMaterial({
     vertexShader: surfaceVertex, fragmentShader: airFragment, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uColor: { value: color(tint) }, uKey: { value: kit.key }, uStrength: { value: strength }, uLimb: { value: Math.sqrt(1 - 1 / (1 + thickness) ** 2) } },
+    uniforms: { uColor: { value: color(tint) }, uKey: { value: kit.key }, uStrength: { value: strength * .72 }, uLimb: { value: Math.sqrt(1 - 1 / (1 + thickness) ** 2) } },
   }));
   const metal = (hex = '#8e99aa', roughness = .3) => new THREE.MeshStandardMaterial({ color: hex, metalness: .94, roughness, envMap: kit.environment, envMapIntensity: 1.15 });
   const lamp = (hex = light, by = 2.2) => new THREE.MeshBasicMaterial({ color: boosted(hex, by) });

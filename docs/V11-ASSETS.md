@@ -5,7 +5,9 @@
 | --- | --- |
 | Worlds, gate, galaxy, nebula | Generated in code for this project |
 | `public/universe/earth-land.png` | Rasterised from `world-atlas` land-110m (ISC), Natural Earth data (public domain) |
-| Archivo | SIL Open Font License 1.1 |
+| `public/universe/worlds/*.webp` | Portraits rendered from the engine: `scripts/capture-worlds.mjs` |
+| `public/universe/galaxy-*.webp` | Painted by `scripts/bake-fallback.mjs` |
+| Archivo (`src/fonts`) | SIL Open Font License 1.1 |
 | Screenshots and portrait | Existing portfolio media, unchanged |
 
 ## Higgsfield

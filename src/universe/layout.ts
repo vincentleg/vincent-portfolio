@@ -10,7 +10,7 @@ export function destinationPosition(index: number, count: number, portrait: bool
   const angle = 1.02 + index * GOLDEN;
   const y = Math.sin(index * 1.73 + .4) * 1.7;
   return portrait
-    ? [Math.cos(angle) * radius * .56, y, Math.sin(angle) * radius * 1.12]
+    ? [Math.cos(angle) * radius * .52, y, Math.sin(angle) * radius * 1.26]
     : [Math.cos(angle) * radius * 1.16, y, Math.sin(angle) * radius * .92];
 }
 export const galaxyExtent = (count: number) => 25 * Math.max(1, Math.sqrt(count / 12));
