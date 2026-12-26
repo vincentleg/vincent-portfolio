@@ -1,17 +1,20 @@
-// Renders the still portraits in public/universe/worlds from the live engine.
-// Usage: npm run build && npm run start -- --port 3111, then: node scripts/capture-worlds.mjs [slug…]
+// Renders the still images from the live engine: world portraits, and the views shown when 3D is off.
+// Usage: npm run build && npm run start -- --port 3112, then: node scripts/capture-worlds.mjs [slug…]
 import fs from 'node:fs';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
-const base = process.env.BASE_URL ?? 'http://127.0.0.1:3111', out = 'public/universe/worlds'; fs.mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } }); await page.addInitScript(() => localStorage.setItem('universe-quality', 'cinematic')); await page.goto(base);
-const wanted = process.argv.slice(2), slugs = wanted.length ? wanted : await page.locator('.orbit-name').evaluateAll(all => all.map(a => a.getAttribute('href').replace('#project-', '')));
-await page.addStyleTag({ content: 'header,main,footer{visibility:hidden!important}' }); await page.waitForFunction(() => window.__universe?.stats.worlds >= document.querySelectorAll('.orbit-name').length, null, { timeout: 40000 });
-await page.evaluate(() => { const u = window.__universe; u.scene.background = null; u.galaxy.group.visible = false; u.sites.forEach(s => { s.orbit.material.opacity = 0; s.orbit.removeFromParent(); }); });
-for (const slug of slugs) {
-  await page.evaluate(s => { history.pushState(history.state, '', `#project-${s}`); dispatchEvent(new Event('universe:travel')); window.__universe.skip(); window.__universe.sites.forEach(x => x.world.group[x.slug === s ? 'position' : 'position'].copy(x.at).add(x.slug === s ? { x: 0, y: 0, z: 0 } : { x: 0, y: 900, z: 0 })); }, slug);
-  await page.waitForTimeout(900); const shot = await page.screenshot(); const side = 760, left = Math.round(1600 * .68 - side / 2), top = Math.round(1000 * .49 - side / 2);
-  const { size } = await sharp(shot).extract({ left, top, width: side, height: side }).resize(720, 720).webp({ quality: 82 }).toFile(`${out}/${slug}.webp`); console.log(slug, Math.round(size / 1024) + ' KB');
+const base = process.env.BASE_URL ?? 'http://127.0.0.1:3112', out = 'public/universe/worlds'; fs.mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), wanted = process.argv.slice(2);
+const open = async (width, height, hash) => { const page = await browser.newPage({ viewport: { width, height } }); await page.addInitScript(() => localStorage.setItem('universe-quality', 'cinematic')); await page.goto(base + hash); await page.addStyleTag({ content: 'header,main,footer{visibility:hidden!important}' }); await page.waitForFunction(() => window.__universe && window.__universe.stats.worlds >= window.__universe.destinations.length, null, { timeout: 40000 }); return page; };
+const go = (page, hash) => page.evaluate(h => { history.pushState(history.state, '', h); dispatchEvent(new Event('universe:travel')); window.__universe.skip(); }, hash);
+if (!wanted.length) for (const [name, width, height] of [['wide', 1920, 1080], ['tall', 900, 1600]]) {
+  const page = await open(width, height, '/#project-core'); await go(page, '/'); await page.waitForTimeout(3500); await sharp(await page.screenshot()).webp({ quality: 78 }).toFile(`public/universe/deck-${name}.webp`);
+  await go(page, '/#galaxy'); await page.waitForTimeout(3500); await page.evaluate(() => { const u = window.__universe; u.sites.forEach(s => { s.planet.group.removeFromParent(); s.orbit.removeFromParent(); }); }); await page.waitForTimeout(400); await sharp(await page.screenshot()).modulate({ brightness: .7 }).webp({ quality: 72 }).toFile(`public/universe/space-${name}.webp`); await page.close();
+}
+const page = await open(1600, 1000, '/#project-core'); await page.evaluate(() => { const u = window.__universe; u.sky.group.visible = false; u.galaxy.group.removeFromParent(); const step = u.step.bind(u); u.step = d => { step(d); u.cabinPasses.forEach(p => { p.enabled = false; }); u.streaks.lines.visible = false; }; });
+for (const slug of wanted.length ? wanted : await page.evaluate(() => window.__universe.destinations.map(d => d.slug))) {
+  await go(page, `/#project-${slug}`); await page.waitForFunction(s => { const x = window.__universe.sites.find(a => a.slug === s); window.__universe.sites.forEach(o => { if (o !== x) o.planet.group.position.y = 900; else o.planet.group.position.copy(o.at); }); return x.near && !window.__universe.flight; }, slug); await page.waitForTimeout(900);
+  const at = await page.evaluate(s => { const u = window.__universe, x = u.sites.find(a => a.slug === s), v = x.at.clone().project(u.camera); return [(v.x + 1) * 800, (1 - v.y) * 500]; }, slug), side = 860, left = Math.min(1600 - side, Math.round(at[0] - side / 2)), top = Math.max(0, Math.min(1000 - side, Math.round(at[1] - side / 2)));
+  const { size } = await sharp(await page.screenshot()).extract({ left, top, width: side, height: side }).resize(720, 720).webp({ quality: 82 }).toFile(`${out}/${slug}.webp`); console.log(slug, Math.round(size / 1024) + ' KB');
 }
 await browser.close(); fs.writeFileSync('src/universe/stills.json', JSON.stringify(fs.readdirSync(out).filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)).sort()) + '\n');

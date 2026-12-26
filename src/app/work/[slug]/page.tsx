@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { projects, projectBySlug } from '@/lib/projects';
+import { ChartButton } from '@/components/star-chart';
 import { ProjectMedia } from '@/components/media';
 import { ProjectPresentation } from '@/components/project-presentation';
 import { Flow } from '@/components/flow';
@@ -19,7 +20,7 @@ export default async function CaseStudy({ params }: { params: Promise<{ slug: st
   const at = projects.indexOf(project), next = projects[(at + 1) % projects.length], previous = projects[(at - 1 + projects.length) % projects.length], c = project.copy ?? defaults, media = project.kind === 'media', label = media ? 'PUBLICATION CAPTURE / 2026' : undefined;
   const chapters = [['problem', 'The problem'], ['approach', 'The approach'], ['workflow', 'How it works'], ['verification', 'Verification'], ['next', 'What’s next']];
   return <article className={`case case-${project.kind ?? 'build'}`} style={{ '--project-accent': project.accent } as CSSProperties}>
-    <header className="case-hero"><WorldStill slug={project.slug} sizes="(max-width: 860px) 90vw, 55vw" className="case-still"/><Link className="quiet-link case-back" href={`/#project-${project.slug}`}>Back to the galaxy</Link>
+    <header className="case-hero"><WorldStill slug={project.slug} sizes="(max-width: 860px) 90vw, 55vw" className="case-still"/><div className="case-ways"><Link className="quiet-link case-back" href="/#galaxy">Back to galaxy</Link><Link className="quiet-link case-orbit" href={`/#project-${project.slug}`}>Return to orbit</Link><ChartButton/></div>
       <div className="case-title"><p className="case-world">{identityOf(project).world}</p><h1>{project.name}</h1>{project.fullName && <p className="case-full">{project.fullName} · {project.year}</p>}<p className="case-hook">{project.hook}</p><div className="case-links">{project.links.map((l, i) => <a key={l.href} className={i ? 'quiet-link' : 'enter'} href={l.href} target="_blank" rel="noopener noreferrer"><span>{l.label}</span></a>)}</div></div></header>
     <div className="case-content">
       <section className="case-lede band"><p>{project.summary}</p><dl className="facts" aria-label="Project facts"><div><dt>Role</dt><dd>{media ? 'Founder & author' : 'Builder'}</dd></div><div><dt>Field</dt><dd>{project.category}</dd></div><div><dt>Status</dt><dd>{project.status}</dd></div><div><dt>Evidence</dt><dd><a href="#verification">{project.ledger.length} ledger entries</a></dd></div></dl></section>

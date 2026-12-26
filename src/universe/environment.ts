@@ -1,21 +1,29 @@
 import * as THREE from 'three';
-import { dustFragment, dustVertex, glowFragment, localVertex, skyFragment, starFragment, starVertex, streakFragment, streakVertex } from './glsl';
+import { dustFragment, dustVertex, farStarFragment, farStarVertex, glowFragment, localVertex, skyFragment, starFragment, starVertex, streakFragment, streakVertex } from './glsl';
+import { disposeTree, SUN } from './planets';
 import type { TierSettings } from './quality';
 
 const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const;
 const random = (seed: number) => () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
-/** The nebula is expensive per pixel, so it is painted once into a cube and reused as a texture. */
-export function bakeSky(renderer: THREE.WebGLRenderer, settings: TierSettings) {
-  const scene = new THREE.Scene(), box = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({ defines: { OCTAVES: 6 }, vertexShader: localVertex, fragmentShader: skyFragment, side: THREE.BackSide, depthWrite: false }));
-  scene.add(box); const target = new THREE.WebGLCubeRenderTarget(settings.skySize, { type: THREE.HalfFloatType, generateMipmaps: false }); new THREE.CubeCamera(.1, 10, target).update(renderer, scene); box.geometry.dispose(); box.material.dispose(); return target;
+/** The real Milky Way (NASA, Deep Star Maps 2020), graded down, with sharp stars in front of it. Both stay infinitely far away. */
+export function createSky(settings: TierSettings) {
+  const group = new THREE.Group(), ready = { value: 0 }, map = new THREE.TextureLoader().load(`/universe/milky-way-${settings.wideTextures ? 4096 : 2048}.webp`, () => { ready.value = 1; }); map.wrapS = THREE.RepeatWrapping; map.minFilter = THREE.LinearFilter; map.generateMipmaps = false;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(250, 48, 32), new THREE.ShaderMaterial({ vertexShader: localVertex, fragmentShader: skyFragment, side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uMap: { value: map }, uGain: { value: .25 }, uReady: ready } })); dome.renderOrder = -10; dome.frustumCulled = false; group.add(dome);
+  const rnd = random(5), n = settings.farStars, position = new Float32Array(n * 3), tint = new Float32Array(n * 3), size = new Float32Array(n), c = new THREE.Color(), hues = ['#9dbcff', '#c9dbff', '#ffffff', '#fff1dc', '#ffd2a1'];
+  for (let i = 0; i < n; i++) { const z = rnd() * 2 - 1, a = rnd() * 6.2832, r = Math.sqrt(1 - z * z), m = Math.pow(rnd(), 14); position.set([Math.cos(a) * r, z, Math.sin(a) * r], i * 3); c.set(hues[Math.floor(rnd() * 5)]).multiplyScalar(.12 + Math.pow(rnd(), 3) * .5 + m * 2.4); tint.set([c.r, c.g, c.b], i * 3); size[i] = 1.25 + m * 2.6 + rnd() * .5; }
+  const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(position, 3)); geometry.setAttribute('aColor', new THREE.BufferAttribute(tint, 3)); geometry.setAttribute('aSize', new THREE.BufferAttribute(size, 1)); const pixel = { value: 1 };
+  const stars = new THREE.Points(geometry, new THREE.ShaderMaterial({ ...additive, depthTest: true, vertexShader: farStarVertex, fragmentShader: farStarFragment, uniforms: { uPixel: pixel } })); stars.frustumCulled = false; stars.renderOrder = -9; group.add(stars);
+  const flare = (scale: number, inner: string, outer: string, power: number, gain: number) => { const mesh = new THREE.Mesh(plane(), new THREE.ShaderMaterial({ ...additive, vertexShader: localVertex, fragmentShader: glowFragment, uniforms: { uInner: { value: new THREE.Color(inner) }, uOuter: { value: new THREE.Color(outer) }, uPower: { value: power }, uGain: { value: gain } } })); mesh.position.copy(SUN).multiplyScalar(200); mesh.scale.setScalar(scale); group.add(mesh); return mesh; }, sun = [flare(9, '#ffffff', '#ffe9cc', 2.2, 7), flare(80, '#ffdcb0', '#6d8fc4', 4.5, .4)];
+  return { group, map, follow: (camera: THREE.Camera, ratio: number) => { group.position.copy(camera.position); pixel.value = ratio; sun.forEach(s => s.quaternion.copy(camera.quaternion)); } };
 }
-/** Soft boxes for metal to reflect: a cold key, a violet fill, a warm galactic horizon. */
+/** Lamps of the ship, for its metals to reflect. */
+export function createPanels() {
+  const group = new THREE.Group(), panel = (hex: string, power: number, size: [number, number], at: [number, number, number]) => { const mesh = new THREE.Mesh(new THREE.PlaneGeometry(...size), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(power), side: THREE.DoubleSide })); mesh.position.set(...at); mesh.lookAt(0, 0, 0); group.add(mesh); };
+  panel('#e4eefc', 3.2, [7, 1.1], [0, 6, -3]); panel('#ffe2c0', 1.6, [8, .7], [0, 5, 4]); panel('#dbe8f8', 1.5, [.5, 7], [7, 1, 2]); panel('#dbe8f8', 1.2, [.5, 7], [-7, 1, 2]); return group;
+}
 export function bakeReflections(renderer: THREE.WebGLRenderer) {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#05070c');
-  const panel = (hex: string, power: number, size: [number, number], at: [number, number, number]) => { const mesh = new THREE.Mesh(new THREE.PlaneGeometry(...size), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(power), side: THREE.DoubleSide })); mesh.position.set(...at); mesh.lookAt(0, 0, 0); scene.add(mesh); };
-  panel('#dcebff', 9, [5, 2.4], [-5, 6, 5]); panel('#9fc9ff', 3.2, [.7, 8], [7, 1, 3]); panel('#8f7bff', 1.8, [6, 2], [4, -5, -4]); panel('#ffc792', 3.4, [7, .8], [0, .4, -8]); panel('#ffffff', 5, [.4, 6], [-7, 0, -2]);
-  const generator = new THREE.PMREMGenerator(renderer), target = generator.fromScene(scene, .025); generator.dispose(); scene.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } }); return target;
+  const scene = new THREE.Scene(), generator = new THREE.PMREMGenerator(renderer), panels = createPanels(); scene.background = new THREE.Color('#05080e'); scene.add(panels); const target = generator.fromScene(scene, .02); generator.dispose(); disposeTree(panels); return target;
 }
 
 function cloudTexture() {
@@ -28,45 +36,29 @@ const plane = () => new THREE.PlaneGeometry(1, 1);
 export function createGalaxy(settings: TierSettings, extent: number, portrait: boolean, time: { value: number }) {
   const group = new THREE.Group(), rnd = random(42), gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5, reach = extent * 1.5, stretch = portrait ? [.78, 1.2] : [1.12, .95];
   const position = new Float32Array(settings.stars * 3), tint = new Float32Array(settings.stars * 3), size = new Float32Array(settings.stars), c = new THREE.Color();
-  const core = new THREE.Color('#ffd9ac'), inner = new THREE.Color('#e9efff'), arm = new THREE.Color('#6fa9ff'), edge = new THREE.Color('#7a63e6'), birth = new THREE.Color('#ff7fb0');
+  const core = new THREE.Color('#ffe2c2'), inner = new THREE.Color('#f1f0ee'), arm = new THREE.Color('#a9c3e6'), edge = new THREE.Color('#7f93b8'), birth = new THREE.Color('#ffd2a6');
   for (let i = 0; i < settings.stars; i++) {
     const bulge = i % 6 === 0, t = bulge ? Math.abs(gauss()) * .22 : Math.pow(rnd(), .72), r = t * reach, a = bulge ? rnd() * 6.283 : (i % 2) * Math.PI + (i % 5 === 0 ? 1.4 : 0) + Math.log(1 + t * 9) * 2.35 + gauss() * (.42 - t * .16) * (i % 7 === 0 ? 3 : 1);
     position.set([Math.cos(a) * r * stretch[0], gauss() * (bulge ? 3.2 * (1 - t * 2.5) : .5 + t * .9), Math.sin(a) * r * stretch[1]], i * 3);
     c.copy(core).lerp(inner, THREE.MathUtils.smoothstep(t, .04, .22)).lerp(arm, THREE.MathUtils.smoothstep(t, .2, .55)).lerp(edge, THREE.MathUtils.smoothstep(t, .55, 1)); if (rnd() < .018 && t > .2) c.copy(birth); const bright = (.25 + Math.pow(rnd(), 5) * 1.6) * (1 - t * .45); tint.set([c.r * bright, c.g * bright, c.b * bright], i * 3); size[i] = .035 + Math.pow(rnd(), 9) * .16;
   }
   const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(position, 3)); geometry.setAttribute('aColor', new THREE.BufferAttribute(tint, 3)); geometry.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
-  const scale = { value: 800 }, max = { value: 6 }; const stars = new THREE.Points(geometry, new THREE.ShaderMaterial({ ...additive, vertexShader: starVertex, fragmentShader: starFragment, uniforms: { uTime: time, uScale: scale, uMax: max } })); stars.frustumCulled = false; group.add(stars);
+  const scale = { value: 800 }, max = { value: 6 }, gain = { value: 1 }; const stars = new THREE.Points(geometry, new THREE.ShaderMaterial({ ...additive, vertexShader: starVertex, fragmentShader: starFragment, uniforms: { uTime: time, uScale: scale, uMax: max, uGain: gain } })); stars.frustumCulled = false; group.add(stars);
   const map = cloudTexture();
   if (settings.dust) {
     const quad = plane(), dust = new THREE.InstancedBufferGeometry(); dust.index = quad.index; dust.setAttribute('position', quad.getAttribute('position')); dust.setAttribute('uv', quad.getAttribute('uv')); const at = new Float32Array(settings.dust * 4), hue = new Float32Array(settings.dust * 4);
-    for (let i = 0; i < settings.dust; i++) { const t = .12 + rnd() * .75, a = (i % 2) * Math.PI + Math.log(1 + t * 9) * 2.35 + gauss() * .3, r = t * reach; at.set([Math.cos(a) * r * stretch[0], gauss() * .8 - .6, Math.sin(a) * r * stretch[1], 11 + rnd() * 13], i * 4); c.set(['#2c5fa8', '#4a3aa0', '#1d7f94', '#6a3a7c'][i % 4]).multiplyScalar(.15 + rnd() * .12); hue.set([c.r, c.g, c.b, rnd()], i * 4); }
-    dust.setAttribute('aPlace', new THREE.InstancedBufferAttribute(at, 4)); dust.setAttribute('aTint', new THREE.InstancedBufferAttribute(hue, 4)); dust.instanceCount = settings.dust; const clouds = new THREE.Mesh(dust, new THREE.ShaderMaterial({ ...additive, vertexShader: dustVertex, fragmentShader: dustFragment, uniforms: { uMap: { value: map } } })); clouds.frustumCulled = false; group.add(clouds);
+    for (let i = 0; i < settings.dust; i++) { const t = .12 + rnd() * .75, a = (i % 2) * Math.PI + Math.log(1 + t * 9) * 2.35 + gauss() * .3, r = t * reach; at.set([Math.cos(a) * r * stretch[0], gauss() * .8 - .6, Math.sin(a) * r * stretch[1], 11 + rnd() * 13], i * 4); c.set(['#33506f', '#3a4668', '#4d4c55', '#2f5566'][i % 4]).multiplyScalar(.12 + rnd() * .1); hue.set([c.r, c.g, c.b, rnd()], i * 4); }
+    dust.setAttribute('aPlace', new THREE.InstancedBufferAttribute(at, 4)); dust.setAttribute('aTint', new THREE.InstancedBufferAttribute(hue, 4)); dust.instanceCount = settings.dust; const clouds = new THREE.Mesh(dust, new THREE.ShaderMaterial({ ...additive, vertexShader: dustVertex, fragmentShader: dustFragment, uniforms: { uMap: { value: map }, uGain: gain } })); clouds.frustumCulled = false; group.add(clouds);
   }
-  const glow = (size: number, inside: string, outside: string, power: number, by: number) => { const mesh = new THREE.Mesh(plane(), new THREE.ShaderMaterial({ ...additive, vertexShader: localVertex, fragmentShader: glowFragment, uniforms: { uInner: { value: new THREE.Color(inside).multiplyScalar(by) }, uOuter: { value: new THREE.Color(outside).multiplyScalar(by) }, uPower: { value: power } } })); mesh.scale.setScalar(size); group.add(mesh); return mesh; };
-  const glows = [glow(26, '#ffd2a0', '#5a4bd0', 3.2, .62), glow(7, '#fff4e2', '#ffb877', 3.4, 2.1)];
-  return { group, map, setView: (camera: THREE.PerspectiveCamera, height: number, pixelRatio: number) => { scale.value = height * pixelRatio / (2 * Math.tan(camera.fov * Math.PI / 360)); max.value = 5.5 * pixelRatio; glows.forEach(g => g.quaternion.copy(camera.quaternion)); } };
+  const glow = (size: number, inside: string, outside: string, power: number, by: number) => { const mesh = new THREE.Mesh(plane(), new THREE.ShaderMaterial({ ...additive, vertexShader: localVertex, fragmentShader: glowFragment, uniforms: { uInner: { value: new THREE.Color(inside).multiplyScalar(by) }, uOuter: { value: new THREE.Color(outside).multiplyScalar(by) }, uPower: { value: power }, uGain: gain } })); mesh.scale.setScalar(size); group.add(mesh); return mesh; };
+  const glows = [glow(24, '#ffe0bd', '#51688f', 3.6, .34), glow(5, '#fff6ea', '#ffd0a0', 3.6, 1.5)];
+  return { group, map, gain, setView: (camera: THREE.PerspectiveCamera, height: number, pixelRatio: number) => { scale.value = height * pixelRatio / (2 * Math.tan(camera.fov * Math.PI / 360)); max.value = 5.5 * pixelRatio; glows.forEach(g => g.quaternion.copy(camera.quaternion)); } };
 }
 
-/** The threshold: an orbital ring the camera flies through. Built in the XY plane, facing Z. */
-export function createGate(environment: THREE.Texture, time: { value: number }, flow: (hex: string, repeat: number, speed: number, base: number) => THREE.Material) {
-  const group = new THREE.Group(), outer = new THREE.Group(), middle = new THREE.Group(); group.add(outer, middle);
-  const metal = (hex: string, roughness: number) => new THREE.MeshStandardMaterial({ color: hex, metalness: .95, roughness, envMap: environment, envMapIntensity: 1.25 }), dark = metal('#56606f', .42), bright = metal('#b8c2d0', .24), lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color('#bfeaff').multiplyScalar(1.9) }), amber = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb765').multiplyScalar(2) });
-  const matrix = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = new THREE.Vector3(), s = new THREE.Vector3();
-  const array = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, count: number, put: (i: number, angle: number) => { r: number; z?: number; size: [number, number, number]; twist?: number }) => { const mesh = new THREE.InstancedMesh(geometry, material, count); for (let i = 0; i < count; i++) { const a = i / count * Math.PI * 2, p = put(i, a); mesh.setMatrixAt(i, matrix.compose(at.set(Math.cos(a) * p.r, Math.sin(a) * p.r, p.z ?? 0), q.setFromEuler(e.set(0, p.twist ?? 0, a)), s.set(...p.size))); } parent.add(mesh); };
-  const box = () => new THREE.BoxGeometry(1, 1, 1), hoop = (r: number, t: number, m: THREE.Material, z = 0) => { const mesh = new THREE.Mesh(new THREE.TorusGeometry(r, t, 8, 220), m); mesh.position.z = z; return mesh; };
-  // Fixed collar: overlapping plates with deliberate gaps, so the ring reads as built rather than drawn.
-  array(group, box(), dark, 96, i => ({ r: 9.15 + (i % 4 === 0 ? .18 : 0), z: (i % 3 - 1) * .16, size: [.62 + (i % 5) * .07, .5, 1.5 - (i % 3) * .3] })); array(group, box(), bright, 48, i => ({ r: 8.78, z: i % 2 ? .52 : -.52, size: [.12, .92, .2] }));
-  group.add(hoop(8.62, .022, lamp, .2), hoop(8.62, .012, lamp, -.35), hoop(8.62, .05, flow('#9fe2ff', 5, .16, .06), 0));
-  array(outer, box(), bright, 24, i => ({ r: 10.55, z: 0, size: [i % 6 === 0 ? 2 : .9, .09, .5], twist: .32 })); outer.add(hoop(10.2, .05, dark), hoop(11.05, .028, bright)); array(outer, box(), amber, 8, () => ({ r: 11.08, z: .1, size: [.08, .16, .08] }));
-  array(middle, box(), dark, 60, i => ({ r: 9.85, z: Math.sin(i * 1.3) * .22, size: [.16, .36 + (i % 4) * .09, .34] })); array(middle, box(), lamp, 20, () => ({ r: 9.86, z: .24, size: [.05, .3, .03] }));
-  const spars = new THREE.InstancedMesh(new THREE.CylinderGeometry(.03, .09, 1, 6), bright, 6); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .26; spars.setMatrixAt(i, matrix.compose(at.set(Math.cos(a) * 12.6, Math.sin(a) * 12.6, 0), q.setFromEuler(e.set(0, 0, a - Math.PI / 2)), s.set(1, 3.6, 1))); } outer.add(spars);
-  return { group, update: (delta: number) => { outer.rotation.z += delta * .018; middle.rotation.z -= delta * .035; void time; } };
-}
-
-/** Star streaks in camera space. Invisible at rest. */
+/** Fine dust along the ship's velocity. Invisible at rest. */
 export function createStreaks(count: number) {
   const rnd = random(77), position = new Float32Array(count * 6), end = new Float32Array(count * 2);
-  for (let i = 0; i < count; i++) { const a = rnd() * 6.283, r = 2.2 + Math.pow(rnd(), .7) * 26, z = -rnd() * 80, x = Math.cos(a) * r, y = Math.sin(a) * r; position.set([x, y, z, x, y, z], i * 6); end[i * 2 + 1] = 1; }
+  for (let i = 0; i < count; i++) { const a = rnd() * 6.283, r = .9 + Math.pow(rnd(), .6) * 13, z = rnd() * 60, x = Math.cos(a) * r, y = Math.sin(a) * r; position.set([x, y, z, x, y, z], i * 6); end[i * 2 + 1] = 1; }
   const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(position, 3)); geometry.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
-  const uniforms = { uTravel: { value: 0 }, uWarp: { value: 0 } }, lines = new THREE.LineSegments(geometry, new THREE.ShaderMaterial({ ...additive, vertexShader: streakVertex, fragmentShader: streakFragment, uniforms })); lines.frustumCulled = false; lines.visible = false; return { lines, uniforms };
+  const uniforms = { uTravel: { value: 0 }, uSpeed: { value: 0 } }, lines = new THREE.LineSegments(geometry, new THREE.ShaderMaterial({ ...additive, vertexShader: streakVertex, fragmentShader: streakFragment, uniforms })); lines.frustumCulled = false; lines.visible = false; return { lines, uniforms };
 }

@@ -1,10 +1,15 @@
 import type { Tier } from './store';
 
-export type TierSettings = { maxPixelRatio: number; stars: number; dust: number; octaves: number; segments: number; skySize: number; msaa: number; bloom: boolean; aberration: boolean; streaks: number };
+export type TierSettings = {
+  maxPixelRatio: number; stars: number; dust: number; farStars: number; segments: number;
+  /** Texels per cube face: distant worlds, then the world being visited. */
+  map: 256; mapNear: 256 | 512 | 1024; weather: 512 | 1024; paintsPerFrame: number;
+  wideTextures: boolean; detail: boolean; msaa: number; bloom: boolean; streaks: number; liveReflections: boolean; hull: number;
+};
 export const tiers: Record<Tier, TierSettings> = {
-  cinematic: { maxPixelRatio: 2, stars: 72000, dust: 44, octaves: 6, segments: 96, skySize: 1024, msaa: 4, bloom: true, aberration: true, streaks: 620 },
-  balanced: { maxPixelRatio: 1.5, stars: 30000, dust: 20, octaves: 4, segments: 64, skySize: 512, msaa: 2, bloom: true, aberration: false, streaks: 320 },
-  lite: { maxPixelRatio: 1, stars: 9000, dust: 0, octaves: 3, segments: 40, skySize: 256, msaa: 0, bloom: false, aberration: false, streaks: 120 },
+  cinematic: { maxPixelRatio: 2, stars: 52000, dust: 26, farStars: 9000, segments: 128, map: 256, mapNear: 1024, weather: 1024, paintsPerFrame: 2, wideTextures: true, detail: true, msaa: 4, bloom: true, streaks: 420, liveReflections: true, hull: 1 },
+  balanced: { maxPixelRatio: 1.5, stars: 22000, dust: 14, farStars: 5000, segments: 96, map: 256, mapNear: 512, weather: 512, paintsPerFrame: 1, wideTextures: false, detail: true, msaa: 2, bloom: true, streaks: 220, liveReflections: true, hull: .7 },
+  lite: { maxPixelRatio: 1, stars: 7000, dust: 0, farStars: 2200, segments: 56, map: 256, mapNear: 256, weather: 512, paintsPerFrame: 1, wideTextures: false, detail: false, msaa: 0, bloom: false, streaks: 90, liveReflections: false, hull: .45 },
 };
 const lower: Record<Tier, Tier | null> = { cinematic: 'balanced', balanced: 'lite', lite: null };
 

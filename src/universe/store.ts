@@ -17,9 +17,12 @@ export type UniverseState = {
   choice: QualityChoice; tier: Tier; still: boolean;
   /** Set when the device could not keep up and the scene was reduced to still frames. */
   settled: boolean;
+  /** What the ship is doing, and the world it left. Null when it holds position. */
+  leg: Leg; origin: string | null;
 };
+export type Leg = 'departing' | 'cruising' | 'approaching' | null;
 
-let state: UniverseState = { place: { kind: 'ambient' }, status: 'idle', flying: false, hover: null, choice: 'auto', tier: 'balanced', still: false, settled: false };
+let state: UniverseState = { place: { kind: 'ambient' }, status: 'idle', flying: false, hover: null, choice: 'auto', tier: 'balanced', still: false, settled: false, leg: null, origin: null };
 const initial = state;
 const listeners = new Set<() => void>();
 
