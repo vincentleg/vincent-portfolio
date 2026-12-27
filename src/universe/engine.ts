@@ -7,7 +7,7 @@ import { bakeReflections, createGalaxy, createPanels, createSky, createStreaks, 
 import { lensFragment } from './glsl';
 import { identityOf, seedOf, type Identity } from './identities';
 import { destinationPosition, galaxyExtent } from './layout';
-import { isPainted, loadMaps, loadStrip } from './maps';
+import { isPainted, loadBundle, loadMaps, loadStrip } from './maps';
 import type { Painter } from './painter';
 import { createPlanet, disposeTree, SUN, type Maps, type Planet } from './planets';
 import { FrameBudget, tiers, type TierSettings } from './quality';
@@ -18,7 +18,7 @@ import { covered, CUTS, headingOn, jumpAt, phaseAt, plot, pointOn, sailed, soft,
 export type Destination = { slug: string; name: string; accent: string; category: string };
 /** Where the ship is, what it faces, where that sits on screen (x, y), and where the visitor stands in the cabin (eye). */
 type Pose = { position: THREE.Vector3; look: THREE.Vector3; fov: number; x: number; y: number; shiftX: number; shiftY: number; eye: number; outside: boolean };
-type Site = { slug: string; at: THREE.Vector3; size: number; extent: number; identity: Identity; orbit: THREE.LineLoop<THREE.BufferGeometry, THREE.LineBasicMaterial>; planet: Planet | null; maps: Maps | null; near: Maps | null; light: number; slot: number; shown: number };
+type Site = { slug: string; at: THREE.Vector3; size: number; extent: number; identity: Identity; orbit: THREE.LineLoop<THREE.BufferGeometry, THREE.LineBasicMaterial>; planet: Planet | null; maps: Maps | null; near: Maps | null; /** Still wearing its small maps. */ coarse: boolean; light: number; slot: number; shown: number };
 type Flight = { manner: Manner; from: Pose; to: Pose; fromTurn: THREE.Quaternion; toTurn: THREE.Quaternion; course: Course; t: number; seconds: number; side: number };
 
 // One invalid pixel, spread by the bloom, would black out the screen. Every material ends with this clamp.
@@ -108,7 +108,7 @@ export class UniverseEngine {
     this.generation++; this.waiting.splice(0).forEach(w => w(false));
     this.sites.forEach(site => { if (site.planet) { this.scene.remove(site.planet.group); disposeTree(site.planet.group); } site.maps?.dispose(); site.near?.dispose(); this.scene.remove(site.orbit); disposeTree(site.orbit); }); this.sites = [];
     if (this.galaxy) { this.galaxy.map.dispose(); disposeTree(this.galaxy.group); this.scene.remove(this.galaxy.group); }
-    for (const o of [this.sky.group, this.streaks.lines, this.ship.group, this.tunnel.mesh, this.rocks.group]) { this.scene.remove(o); disposeTree(o); } this.sky.map.dispose(); this.ship.dispose(); this.rocks.material.dispose(); disposeTree(this.bridge.scene); disposeTree(this.cabin.scene); this.nebula?.dispose(); this.nebula = null; this.cabin.dispose(); this.cabin = undefined as unknown as Cabin; this.cabinPasses = [];
+    for (const o of [this.sky.group, this.streaks.lines, this.ship.group, this.tunnel.mesh, this.rocks.group]) { this.scene.remove(o); disposeTree(o); } this.sky.dispose(); this.ship.dispose(); this.rocks.material.dispose(); disposeTree(this.bridge.scene); disposeTree(this.cabin.scene); this.nebula?.dispose(); this.nebula = null; this.cabin.dispose(); this.cabin = undefined as unknown as Cabin; this.cabinPasses = [];
     this.painter?.dispose(); this.painter = null; this.weather?.dispose(); this.weather = null; this.reflections.dispose(); this.live?.dispose(); this.live = null; this.composer?.dispose(); this.composer = null; this.lens = null; this.portrait = null;
   }
   setTier(tier: Tier, automatic = this.automatic) {
@@ -124,7 +124,7 @@ export class UniverseEngine {
       const at = new THREE.Vector3(...destinationPosition(index, count, portrait)), identity = identityOf({ ...item }), previous = old.get(item.slug); if (previous) { this.scene.remove(previous.orbit); disposeTree(previous.orbit); }
       const [sx, sz] = portrait ? [.52, 1.26] : [1.16, .92], radius = Math.hypot(at.x / sx, at.z / sz), points = Array.from({ length: 200 }, (_, i) => { const a = i / 200 * Math.PI * 2; return new THREE.Vector3(Math.cos(a) * radius * sx, at.y, Math.sin(a) * radius * sz); });
       const orbit = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color: '#a9bdd6', transparent: true, opacity: .06, depthWrite: false, blending: THREE.AdditiveBlending })); this.scene.add(orbit);
-      const site: Site = { slug: item.slug, at, size: identity.size, extent: identity.size * 1.2, identity, orbit, planet: previous?.planet ?? null, maps: previous?.maps ?? null, near: previous?.near ?? null, light: 0, slot: 0, shown: previous?.planet ? 1 : 0 };
+      const site: Site = { slug: item.slug, at, size: identity.size, extent: identity.size * 1.2, identity, orbit, planet: previous?.planet ?? null, maps: previous?.maps ?? null, near: previous?.near ?? null, coarse: previous?.coarse ?? false, light: 0, slot: 0, shown: previous?.planet ? 1 : 0 };
       if (site.planet) { site.planet.group.position.copy(at); site.extent = identity.size * site.planet.extent; } return site;
     });
   }
@@ -137,24 +137,43 @@ export class UniverseEngine {
     if (isPainted(slug)) try { return await loadMaps(slug, size, this.renderer, step); } catch { /* No AVIF or no network: paint it here instead. */ }
     return (await this.openPainter()).paint(identity, seedOf(slug), Math.min(size, 512), step);
   }
-  /** One long task: the weather, then every world (the wanted one first), then sharper ground where the visitor is. */
+  /** One long task. The world being visited comes first, at full quality; then all the others at once, small; then the sky and sharper ground, one world at a time.
+   *  The galaxy itself needs only the small picture, so it is complete within seconds, never half empty. */
   private async work(generation: number) {
-    const alive = () => !this.disposed && generation === this.generation, step = async () => await this.turnToPaint() && alive();
+    const alive = () => !this.disposed && generation === this.generation, step = async () => await this.turnToPaint() && alive(); let bundled = this.sites.length > 0 && this.sites.every(s => s.planet), clear = false, dressed = false;
     void this.prepare(this.streaks.lines, this.camera, this.scene); this.ship.textures.forEach(t => this.renderer.initTexture(t));
-    if (!await step()) return; const sky = isPainted('weather') ? await loadStrip('weather', this.settings.weather, 1, this.renderer, step).catch(() => null) : null; if (!alive()) return;
-    if (sky) this.weather = sky; else { const painted = await (await this.openPainter()).paintWeather(256, step); if (!painted) return; this.weather = { textures: [painted.texture], dispose: () => painted.dispose() }; }
-    const gas = await loadStrip('nebula', this.settings.wideTextures ? 512 : 256, 1, this.renderer, step).catch(() => null); if (!alive()) { gas?.dispose(); return; } if (gas) { this.nebula = gas; this.sky.setNebula(gas.textures[0]); }
-    while (alive()) {
-      const wanted = this.wanted(), target = this.sites.find(s => s.slug === wanted && !s.planet) ?? ((this.settings.mapNear > this.settings.map && this.sites.find(s => s.slug === wanted && !s.near)) || this.sites.find(s => !s.planet));
-      if (!target) { if (!await step()) return; continue; }
-      const { slug, identity } = target, sharp = !!target.planet, maps = await this.maps(slug, identity, sharp ? this.settings.mapNear : this.settings.map, step); if (!maps) return; const site = this.sites.find(s => s.slug === slug); if (!site) { maps?.dispose(); continue; }
-      if (sharp) { for (const other of this.sites) if (other !== site && other.near) { if (other.maps) other.planet?.setMaps(other.maps); other.near?.dispose(); other.near = null; } site.near = maps; site.planet!.setMaps(maps); this.reflectedFor = ''; this.invalidate(); continue; }
+    const swapWeather = (next: NonNullable<typeof this.weather>) => { const old = this.weather; this.weather = next; this.sites.forEach(s => s.planet?.setWeather(next.textures[0])); old?.dispose(); };
+    const clouds = async () => { clear = true; const sky = isPainted('weather') ? await loadStrip('weather', this.settings.weather, 1, this.renderer, step).catch(() => null) : null; if (!alive()) { sky?.dispose(); return; }
+      if (sky) swapWeather(sky); else if (!this.weather) { const painted = await (await this.openPainter()).paintWeather(256, step); if (painted && alive()) swapWeather({ textures: [painted.texture], dispose: () => painted.dispose() }); else painted?.dispose(); } };
+    const reveal = async (slug: string, identity: Identity, maps: Maps, coarse: boolean) => {
       const planet = createPlanet(identity, seedOf(slug), maps, { settings: this.settings, weather: this.weather!.textures[0], environment: this.reflections.texture, time: this.time }); planet.group.scale.setScalar(identity.size);
       // Compile off the main path so a new world never freezes the flight.
       await Promise.race([this.prepare(planet.group, this.camera, this.scene), new Promise(done => setTimeout(done, 1800))]);
-      const now = alive() && this.sites.find(s => s.slug === slug); if (!now || now.planet) { disposeTree(planet.group); maps?.dispose(); if (!alive()) return; continue; }
-      now.planet = planet; now.maps = maps; now.extent = identity.size * planet.extent; planet.group.position.copy(now.at); this.scene.add(planet.group); this.stats.worlds = this.sites.filter(s => s.planet).length; this.invalidate();
+      const now = alive() && this.sites.find(s => s.slug === slug); if (!now || now.planet) { disposeTree(planet.group); maps.dispose(); return; }
+      planet.setWeather(this.weather!.textures[0]); now.planet = planet; now.maps = maps; now.coarse = coarse; now.extent = identity.size * planet.extent; planet.group.position.copy(now.at); this.scene.add(planet.group); this.stats.worlds = this.sites.filter(s => s.planet).length; this.invalidate();
       if (slug === this.wanted()) now.shown = 1; if (slug === this.wanted() && !this.flight) { copyPose(this.current, this.goal(this.place)); this.face(this.current, this.turn); this.reflectedFor = ''; }
+    };
+    const together = async () => {
+      bundled = true; const all = await loadBundle(this.renderer, step).catch(() => null); if (!all) return; if (!alive()) { all.worlds.forEach(m => m.dispose()); all.weather.dispose(); return; } if (this.weather) all.weather.dispose(); else swapWeather(all.weather);
+      await Promise.all(this.sites.map(({ slug, identity, planet }) => { const maps = all.worlds.get(slug); all.worlds.delete(slug); if (!maps) return; if (planet) { maps.dispose(); return; } return reveal(slug, identity, maps, true); })); all.worlds.forEach(m => m.dispose());
+    };
+    const dress = async () => {
+      dressed = true; const { sky } = this, full = sky.sharpen(alive, t => this.renderer.initTexture(t)).then(() => this.invalidate()), gas = await loadStrip('nebula', this.settings.wideTextures ? 512 : 256, 1, this.renderer, step).catch(() => null);
+      if (!alive()) { gas?.dispose(); return; } if (gas) { this.nebula = gas; sky.setNebula(gas.textures[0]); this.invalidate(); } await full;
+    };
+    if (!await step()) return;
+    while (alive()) {
+      const wanted = this.wanted(), here = this.sites.find(s => s.slug === wanted);
+      if (!here && !bundled) { await together(); continue; }
+      if (!this.weather || (here && !clear)) { await clouds(); if (!this.weather) return; continue; }
+      if (here?.planet && !bundled) { await together(); continue; }
+      const target = here && (!here.planet || here.coarse || (this.settings.mapNear > this.settings.map && !here.near)) ? here : this.sites.find(s => !s.planet);
+      if (!target && !dressed) { await dress(); continue; } if (!target && !clear) { await clouds(); continue; }
+      const next = target ?? this.sites.find(s => s.coarse); if (!next) { if (!await step()) return; continue; }
+      const { slug, identity } = next, near = !!next.planet && !next.coarse, maps = await this.maps(slug, identity, near ? this.settings.mapNear : this.settings.map, step); if (!maps) return; const site = this.sites.find(s => s.slug === slug); if (!site || !alive()) { maps.dispose(); continue; }
+      if (near) { for (const other of this.sites) if (other !== site && other.near) { if (other.maps) other.planet?.setMaps(other.maps); other.near?.dispose(); other.near = null; } site.near = maps; site.planet!.setMaps(maps); this.reflectedFor = ''; this.invalidate(); continue; }
+      if (site.planet) { const old = site.maps; site.maps = maps; site.coarse = false; if (!site.near) site.planet.setMaps(maps); old?.dispose(); if (slug === this.wanted()) this.reflectedFor = ''; this.invalidate(); continue; }
+      await reveal(slug, identity, maps, false);
     }
   }
 
@@ -235,7 +254,7 @@ export class UniverseEngine {
     this.frameId = 0; if (this.disposed || !this.active) return; this.frameId = requestAnimationFrame(this.frame); if (!this.width || !this.arrived) return;
     this.waiting.splice(0, this.settings.paintsPerFrame).forEach(go => go(true));
     const elapsed = this.last ? now - this.last : 16; this.last = now; const delta = Math.min(elapsed / 1000, .05);
-    if (!this.ready) { const wanted = this.wanted(), there = (this.modelled || (this.place.kind !== 'ambient' && now - this.startedAt > 3200)) && (this.place.kind === 'ambient' || (wanted ? this.sites.some(s => s.slug === wanted && s.planet) : this.stats.worlds >= this.sites.length)); if (there || now - this.startedAt > (this.place.kind === 'galaxy' ? 15000 : 9000)) { this.ready = true; if (this.flight?.manner === 'opening' && (!this.modelled || performance.now() > 7000)) this.skip(); this.budget.pause(now, 2500); setUniverse({ status: 'ready' }); this.dirty = true; } else return; }
+    if (!this.ready) { const wanted = this.wanted(), there = (this.modelled || (this.place.kind !== 'ambient' && now - this.startedAt > (this.place.kind === 'galaxy' ? 1200 : 3200))) && (this.place.kind === 'ambient' || (wanted ? this.sites.some(s => s.slug === wanted && s.planet && !s.coarse) : this.stats.worlds >= this.sites.length)); if (there || now - this.startedAt > (this.place.kind === 'galaxy' ? 15000 : 9000)) { this.ready = true; if (this.flight?.manner === 'opening' && (!this.modelled || performance.now() > 7000)) this.skip(); this.budget.pause(now, 2500); setUniverse({ status: 'ready' }); this.dirty = true; } else return; }
     if (this.still && !this.dirty) return; this.dirty = false; if (!this.still) this.time.value += delta; this.step(this.still ? 0 : delta); this.reflect(); this.render();
     this.stats.frames++; this.stats.median = this.budget.lastMedian; this.placeLabels(now); if (this.still) return;
     const verdict = this.budget.sample(now, elapsed); if (!verdict) return; if ('scale' in verdict) this.applyResolution(); else if ('tier' in verdict) this.setTier(verdict.tier); else setUniverse({ still: true, settled: true });

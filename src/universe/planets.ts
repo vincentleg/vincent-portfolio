@@ -9,7 +9,7 @@ const color = (hex: string) => new THREE.Color(hex), boosted = (hex: string, by:
 /** Three cube maps: colour, surface normal, then gloss and emitted light. */
 export type Maps = { textures: [THREE.CubeTexture, THREE.CubeTexture, THREE.CubeTexture]; dispose: () => void };
 
-export type Planet = { group: THREE.Group; /** Radius that holds rings and companions, in planet radii. */ extent: number; setMaps: (maps: Maps) => void; update: (time: number, delta: number, shown: number) => void };
+export type Planet = { group: THREE.Group; /** Radius that holds rings and companions, in planet radii. */ extent: number; setMaps: (maps: Maps) => void; setWeather: (weather: THREE.CubeTexture) => void; update: (time: number, delta: number, shown: number) => void };
 type Kit = { settings: TierSettings; weather: THREE.CubeTexture; environment: THREE.Texture; time: { value: number } };
 
 export function createPlanet(identity: Identity, seed: number, maps: Maps, kit: Kit): Planet {
@@ -70,7 +70,7 @@ export function createPlanet(identity: Identity, seed: number, maps: Maps, kit: 
 }`.replace('1.); #include', '1.);\n#include') })); group.add(veil); extent = 1.24; break; }
   }
   const m4 = new THREE.Matrix4(); let clock = 0;
-  return { group, extent, setMaps: next => surfaces.forEach(m => { m.uniforms.uColor.value = next.textures[0]; m.uniforms.uNormal.value = next.textures[1]; m.uniforms.uExtra.value = next.textures[2]; }),
+  return { group, extent, setMaps: next => surfaces.forEach(m => { m.uniforms.uColor.value = next.textures[0]; m.uniforms.uNormal.value = next.textures[1]; m.uniforms.uExtra.value = next.textures[2]; }), setWeather: next => surfaces.forEach(m => { m.uniforms.uWeather.value = next; }),
     update: (_time, delta, visible) => { shown.value = visible; clock += delta; spin.forEach(([o, y, x]) => { o.rotation.y += y * delta; o.rotation.x += x * delta; }); surfaces[0].uniforms.uCloudTurn.value = seed + clock * .006; group.updateMatrixWorld(); turning.forEach(([mesh, turn]) => { turn.setFromMatrix4(m4.extractRotation(mesh.matrixWorld)); }); } };
 }
 

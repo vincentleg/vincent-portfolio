@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { blueprints, courseOf, courses } from '../src/lib/blueprints';
 import { readFeed } from '../src/lib/latest';
+import bundle from '../src/universe/bundle.json';
 import { projects, siteOrigin as origin } from '../src/lib/projects';
 
 
@@ -35,7 +36,7 @@ test('structured data matches the pages', async ({ page }) => {
   for (const p of projects.slice(0, 12)) { const all = await nodes(`/work/${p.slug}`), work = type(all, p.kind === 'media' ? 'Blog' : 'CreativeWork'); expect(work.name).toBe(p.name); expect(type(all, 'BreadcrumbList').itemListElement).toHaveLength(3); if (p.group === 'Web & commerce') { expect(work.creator, p.slug).toBeUndefined(); expect(work.author, p.slug).toBeUndefined(); } expect(JSON.stringify(all)).not.toMatch(/aggregateRating|"review"|"offers"|"award"/); }
 });
 test('share pictures are distinct, complete and the right size', async ({ page }) => {
-  const seen = new Set<string>(); for (const route of ['/', '/about', ...projects.filter(p => blueprints[p.slug]).map(p => `/work/${p.slug}`)]) { await page.goto(route); const url = await page.locator('meta[property="og:image"]').first().getAttribute('content'); expect(url, route).toContain(origin); await expect(page.locator('meta[property="og:image:width"]').first(), route).toHaveAttribute('content', '1200'); const answer = await page.request.get(url!.replace(origin, '')); expect(answer.status(), route).toBe(200); const body = await answer.body(); expect(body.length).toBeGreaterThan(30000); seen.add(body.subarray(2000, 2400).toString('hex') + body.length); }
+  const seen = new Set<string>(); for (const route of ['/', '/about', '/profile', ...projects.filter(p => blueprints[p.slug]).map(p => `/work/${p.slug}`)]) { await page.goto(route); const url = await page.locator('meta[property="og:image"]').first().getAttribute('content'); expect(url, route).toContain(origin); await expect(page.locator('meta[property="og:image:width"]').first(), route).toHaveAttribute('content', '1200'); const answer = await page.request.get(url!.replace(origin, '')); expect(answer.status(), route).toBe(200); const body = await answer.body(); expect(body.length).toBeGreaterThan(30000); seen.add(body.subarray(2000, 2400).toString('hex') + body.length); }
   expect(seen.size).toBe(2 + projects.filter(p => blueprints[p.slug]).length);
 });
 test('the publication feed gives titles, dates and links, and never the author', () => {
@@ -48,4 +49,29 @@ test('pages read without JavaScript', async ({ browser }) => {
 });
 test('the profile answers the essential questions on one page', async ({ page }) => {
   await page.goto('/profile'); for (const name of ['Experience', 'Expertise, and where it comes from', 'Selected projects', 'Recognition and education']) await expect(page.getByRole('heading', { name })).toBeVisible(); for (const href of await page.locator('.brief a[href^="/"]').evaluateAll(all => all.map(a => a.getAttribute('href')!))) { const [path, id] = href.split('#'), answer = await page.request.get(path); expect(answer.status(), href).toBe(200); if (id) expect(await answer.text(), href).toContain(`id="${id}"`); }
+});
+test('the galaxy is complete before its details have arrived, and still completes without the shared picture', async ({ page }) => {
+  // Everything heavy is held back, as on a poor connection: only the small picture of all the worlds gets through.
+  await page.addInitScript(() => localStorage.setItem('universe-quality', 'lite')); let held = true; const waiting: (() => void)[] = [];
+  await page.route(/planets\/(?!all-).*\.avif|\.glb|milky-way-(2048|4096)/, async route => { if (held) await new Promise<void>(done => waiting.push(done)); await route.continue().catch(() => {}); });
+  type Lab = { __universe?: { ready: boolean; sites: { slug: string; planet: unknown; coarse: boolean }[] } }; const worlds = (fine = false) => page.evaluate(fine => { const u = (window as unknown as Lab).__universe; return u?.ready ? u.sites.filter(s => s.planet && (!fine || !s.coarse)).length : -1; }, fine);
+  const drawn = projects.filter(p => bundle.slugs.includes(p.slug)).length; test.skip(drawn !== projects.length, 'Fixture projects have no painted world.');
+  await page.goto('/#galaxy'); await expect.poll(() => worlds(), { timeout: 30000 }).toBe(projects.length); expect(await worlds(true)).toBe(0); await expect(page.locator('.orbit-name[data-placed]')).toHaveCount(projects.length);
+  held = false; waiting.forEach(go => go()); await expect.poll(() => worlds(true), { timeout: 45000 }).toBe(projects.length);
+  await page.goto('about:blank'); await page.route(/planets\/all-/, route => route.abort()); await page.goto('/#galaxy'); await expect.poll(() => worlds(), { timeout: 45000 }).toBe(projects.length);
+});
+test('Mission Control opens from plain HTML, before any script has arrived', async ({ page }) => {
+  let held = true; const waiting: (() => void)[] = []; await page.route(/_next\/static\/chunks/, async route => { if (held) await new Promise<void>(done => waiting.push(done)); await route.continue().catch(() => {}); });
+  await page.goto('/#galaxy', { waitUntil: 'commit' }); const button = page.locator('[data-mission]:visible').first(), panel = page.locator('dialog.mission'); await button.click(); await expect(panel).toBeVisible(); await expect(panel.locator('.mission-list [data-slug]')).toHaveCount(projects.length); await expect(panel.locator('.mission-actions a')).toHaveCount(2);
+  await panel.locator('[data-mission-close]').click(); await expect(panel).toBeHidden(); await button.click(); const third = projects[2]; await panel.locator(`[data-slug="${third.slug}"]`).click();
+  held = false; waiting.forEach(go => go()); await expect(panel.locator('.mission-file h3')).toHaveText(third.name); await expect(panel).toBeVisible(); await panel.locator('[data-mission-close]').click(); await expect(panel).toBeHidden();
+});
+test('the waiting picture fills the screen, and no page or feed text carries an email address', async ({ page, request }) => {
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); for (const route of ['/', '/#galaxy']) { await page.goto('about:blank'); await page.goto(route); const style = await page.locator('.universe').evaluate(e => { const s = getComputedStyle(e, '::after'); return [s.backgroundSize, s.backgroundPosition, s.backgroundImage.split('url(').length - 1]; }); expect(style).toEqual(['cover, cover', '50% 50%, 50% 50%', 2]); }
+  const pages = [...(await (await request.get('/sitemap.xml')).text()).matchAll(/<loc>([^<]+)/g)].map(m => new URL(m[1]).pathname); expect(pages.length).toBe(projects.length + 4);
+  for (const path of [...pages, '/sitemap.xml', '/robots.txt']) for (const headers of [undefined, { RSC: '1' }]) expect((await (await request.get(path, { headers })).text()).match(/[\w.+-]+@[\w-]+\.(com|net|org|fr|io|test)\b/g), path).toBeNull();
+  const item = '<item><title>By someone@example.test</title><link>https://notebookfromthevalley.com/a/</link><dc:creator>someone@example.test</dc:creator><pubDate>Mon, 01 Jun 2026 08:00:00 +0000</pubDate><description>Write to someone@example.test today</description></item>'; expect(JSON.stringify(readFeed(item, 1))).not.toContain('@');
+});
+test('field notes list only attendance that is documented', async ({ page }) => {
+  await page.goto('/about'); const notes = page.locator('#field-notes'); await expect(notes).toContainText('NVIDIA GTC'); await expect(notes).not.toContainText(/Google I\/O|Dell Technologies/);
 });

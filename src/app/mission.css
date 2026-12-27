@@ -1,8 +1,8 @@
 /* V14 — Mission Control. Loaded after globals.css: first picture, mission panel, briefing, blueprints. */
 
 /* The first picture: our own ship, galaxy or world, shown before and beneath the 3D scene. */
-.universe[data-status]:after{content:'';position:absolute;inset:0;z-index:0;background:var(--poster) center/cover;transition:visibility 0s 1.8s}
-.universe canvas{position:relative;z-index:1}.universe:before{z-index:2}.universe[data-status=ready]:after{visibility:hidden}
+.universe[data-status]:after{content:'';position:absolute;inset:0;z-index:0;background-image:var(--poster);background-position:center;background-size:cover;transition:visibility 0s 1s}
+.universe canvas{position:relative;z-index:1;transition-duration:.8s}.universe:before{z-index:2}.universe[data-status=ready]:after{visibility:hidden}
 :root{--poster:url(/universe/poster-ship-wide.webp),url(data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAACQBACdASogABIAPu1sqU8ppiOiMBgIATAdiWcAyrQQqWhMvxN+/ihMQLjUAAAA/vQlGXLnPaNVgkPeNc7tusklDEnoSvwfOUnho/3CKhMg1kDb+sE5PixZ3LbGSYLMw074Gi/7e2iGC5S/YAA=)}
 [data-at=galaxy]{--poster:url(/universe/poster-galaxy-wide.webp),url(data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAACwBACdASogABIAPu1iqU2ppaOiMAgBMB2JZQCw7CHhxOgvsw69hPR90T+5uJAAAP7w01B4M9fkwAFimaIR7dabfDcNtHWlVa0k+MefUQkMTVwhh1f4kwxICYvzf42U3NHQ2txXLQsM2nrqHsP35zlKQ7vz6XI1JAAAAA==)}
 :is([data-at=focus],[data-at=world]) .universe[data-status]:after{background:var(--world) 100% 50%/auto min(100vh,62vw) no-repeat,url(/universe/space-wide.webp) center/cover;background-blend-mode:screen}
@@ -10,6 +10,8 @@
 .stage[data-flat=true][data-kind=threshold]:after{content:none}.arrival-still{display:none!important}
 /* Until the address has been read, a link to the galaxy or to a world must not flash the home title. */
 :is([data-at=galaxy],[data-at=focus]):not([data-live]) .threshold{opacity:0;visibility:hidden;transition:none}
+/* Mission Control does not wait for the page's code either. */
+:is([data-at=galaxy],[data-at=focus]):not([data-live]) .stage .galaxy-foot{opacity:1;visibility:visible;pointer-events:auto;transition:none}
 
 /* Mission Control */
 .mission{border:0;margin:auto;padding:0;width:min(1240px,calc(100vw - 32px));height:min(780px,calc(100dvh - 32px));max-width:none;max-height:none;background:linear-gradient(160deg,#0d131b,#070a0f 60%);color:var(--ink);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(190,215,240,.16),inset 0 1px 0 rgba(225,240,255,.2),0 50px 140px #000;overflow:hidden;overscroll-behavior:contain}.mission::backdrop{background:rgba(3,4,6,.7)}.mission[open]{animation:unfold .42s var(--out)}.mission[open]::backdrop{animation:page-in .4s ease}

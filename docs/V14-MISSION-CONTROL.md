@@ -47,3 +47,11 @@ After changing a planet: build, start on port 3112, then run `scripts/paint-plan
 4. Bing Webmaster Tools: use "Import from Google Search Console".
 5. After publication, check `/about` and `/work/core` in the Rich Results Test and the Schema.org validator.
 No ranking can be promised.
+
+## Final pass (December 27, 2026)
+- **Loading order** (`engine.ts`, `work()`): the world being visited, then every world at once from one small picture (`planets/all-96.avif`, 160 KB, with the weather), then ship and bridge, full sky, and sharper maps world by world. The galaxy is shown only when all worlds are there. Without that picture, worlds load one by one as before.
+- After repainting a world, or showing or hiding a project, run `scripts/bundle-worlds.mjs` with the site running.
+- **Mission Control before hydration**: the panel is server-rendered; `missionScript` in `locate.ts` opens and closes it until React takes over.
+- **Waiting picture**: it was drawn at its natural size, cropped to a corner; it now fills the screen.
+- **Notebook feed**: parsed entries only are stored. The raw feed names its author by email address; it is never cached, and addresses are stripped from any text.
+- **Events**: Google I/O and Dell Technologies World removed until documented (see `CONTENT-SOURCES.md`).
