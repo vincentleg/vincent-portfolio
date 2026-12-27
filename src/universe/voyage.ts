@@ -12,7 +12,7 @@ const inOut = (t: number) => t * t * t * (t * (t * 6 - 15) + 10), clamp = THREE.
 export const covered = (t: number) => inOut(clamp(Math.pow(t, .94), 0, 1));
 export const speedAt = (t: number) => { const e = .004; return (covered(Math.min(1, t + e)) - covered(Math.max(0, t - e))) / (2 * e) / 1.92; };
 /** The seven movements of a voyage, as shares of its length. */
-export const STAGES = [['plot', 0], ['burn', .15], ['jump', .35], ['cruise', .44], ['slow', .62], ['approach', .73], ['arrived', 1]] as const;
+export const STAGES = [['plot', 0], ['burn', .2], ['jump', .35], ['cruise', .44], ['slow', .62], ['approach', .73], ['arrived', 1]] as const;
 export type Phase = 'idle' | typeof STAGES[number][0];
 export const phaseAt = (t: number): Phase => { let now: Phase = 'plot'; for (const [name, from] of STAGES) if (t >= from) now = name; return now; };
 const ease = (a: number, b: number, x: number) => THREE.MathUtils.smootherstep(x, a, b);

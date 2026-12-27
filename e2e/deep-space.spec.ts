@@ -10,7 +10,7 @@ const setup = async (page: Page, quality = 'balanced') => { await page.addInitSc
 test.describe.configure({ timeout: 90000 });
 
 test('every project is announced by its own name, and capitals are read as words', () => {
-  for (const { name } of projects) { expect(announcement('plot', name)).toBe(`Destination confirmed. Setting course for ${name}.`); expect(announcement('approach', name)).toBe(`We're approaching ${name}.`); expect(announcement('arrived', name)).toBe(`We've reached ${name}. Welcome aboard.`); }
+  for (const { name } of projects) { expect(announcement('plot', name)).toBe(`Setting course for ${name}.`); expect(announcement('approach', name)).toBe(`Approaching ${name}.`); expect(announcement('arrived', name)).toBe(`We've reached ${name}. Welcome aboard.`); }
   expect(sayable('RED QUEEN')).toBe('Red Queen'); expect(sayable('Wines Horizon')).toBe('Wines Horizon'); expect(announcement('idle', 'CORE')).toBeNull();
 });
 
@@ -34,10 +34,14 @@ test('sound is off until asked for, names the real destination, and stops at onc
   await setup(page); const said = () => page.evaluate(() => (window as unknown as Lab).__said); const target = projects.find(p => p.slug === 'red-queen')!;
   await travel(page, `/#project-${projects[0].slug}`); await page.waitForTimeout(600); expect(await said()).toEqual([]); await page.evaluate(() => (window as unknown as Lab).__universe.skip());
   const button = page.locator('.helm-sound'); await expect(button).toHaveAttribute('aria-pressed', 'false'); await button.click(); await expect(button).toHaveAttribute('aria-pressed', 'true'); await page.waitForTimeout(500);
-  await travel(page, `/#project-${target.slug}`); if (await page.evaluate(() => !(window as unknown as Lab).__universe.still)) { await expect(page.locator('.comms')).toHaveText(`Destination confirmed. Setting course for ${target.name}.`); await expect.poll(said).toContain('Destination confirmed. Setting course for Red Queen.'); }
+  await travel(page, `/#project-${target.slug}`); if (await page.evaluate(() => !(window as unknown as Lab).__universe.still)) { await expect(page.locator('.comms')).toHaveText(`Setting course for ${target.name}.`); await expect.poll(said).toContain('Setting course for Red Queen.'); }
   // A machine too slow for motion arrives at once, so there is no announcement to interrupt.
   const moving = await page.evaluate(() => !!(window as unknown as Lab).__universe.flight), before = await page.evaluate(() => (window as unknown as Lab).__cancelled); await page.evaluate(() => (window as unknown as Lab).__universe.skip()); await expect.poll(said).toContain("We've reached Red Queen. Welcome aboard."); if (moving) expect(await page.evaluate(() => (window as unknown as Lab).__cancelled)).toBeGreaterThan(before);
   const all = await said(); expect(new Set(all).size).toBe(all.length); await button.click(); await expect(button).toHaveAttribute('aria-pressed', 'false'); await travel(page, `/#project-${projects[2].slug}`); await page.waitForTimeout(700); expect((await said()).length).toBe(all.length);
+});
+
+test('a voyage stays short: five seconds on a computer, four on a phone', async ({ page, isMobile }) => {
+  await setup(page, 'lite'); const seconds = await page.evaluate(slug => { history.pushState(history.state, '', `/#project-${slug}`); dispatchEvent(new Event('universe:travel')); const u = (window as unknown as Lab).__universe; return u.still ? null : u.flight?.seconds ?? 0; }, projects[1].slug); if (seconds !== null) { expect(seconds).toBeGreaterThan(3); expect(seconds).toBeLessThanOrEqual(isMobile ? 4 : 5); }
 });
 
 test('with reduced motion there is no flight and no distortion, in any view', async ({ page }) => {

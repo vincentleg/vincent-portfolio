@@ -1,12 +1,12 @@
 import type { Phase } from './voyage';
 
-/** What the ship says at each movement of a voyage. Works for any project: the name is the only variable. */
+/** What the ship says at each movement of a voyage, short enough to be said within it. Works for any project: the name is the only variable. */
 export function announcement(phase: Phase, name: string): string | null {
   switch (phase) {
-    case 'plot': return `Destination confirmed. Setting course for ${name}.`;
-    case 'burn': return 'Interstellar drive ready.';
-    case 'cruise': return 'Course stable. All systems nominal.';
-    case 'approach': return `We're approaching ${name}.`;
+    case 'plot': return `Setting course for ${name}.`;
+    case 'burn': return 'Drive ready.';
+    case 'cruise': return 'All systems nominal.';
+    case 'approach': return `Approaching ${name}.`;
     case 'arrived': return `We've reached ${name}. Welcome aboard.`;
     default: return null;
   }
