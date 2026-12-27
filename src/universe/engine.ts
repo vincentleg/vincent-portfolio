@@ -126,7 +126,7 @@ export class UniverseEngine {
   // ---- where the ship goes ------------------------------------------------------------------------------------
   private galaxyPose() {
     const portrait = this.portrait!, elevation = portrait ? .98 : .46, fov = portrait ? 44 : 38, probe = new THREE.PerspectiveCamera(fov, 1, .1, 400);
-    const side = portrait ? 50 : Math.min(110, this.width * .09), short = this.height < 500, top = short ? 78 : 112, bottom = portrait ? Math.max(150, this.height * .205) : short ? 70 : 138, room = [2 - side * 4 / this.width, 2 - (top + bottom) * 2 / this.height], centre = (bottom - top) / this.height;
+    const side = portrait ? 50 : Math.min(110, this.width * .09), short = this.height < 500, tiny = portrait && this.width < 350, top = short ? 78 : tiny ? 92 : 112, bottom = portrait ? Math.max(tiny ? 124 : 150, this.height * .205) : short ? 70 : 138, room = [2 - side * 4 / this.width, 2 - (top + bottom) * 2 / this.height], centre = (bottom - top) / this.height;
     probe.aspect = this.width / this.height; const direction = new THREE.Vector3(0, Math.sin(elevation), Math.cos(elevation)), v = new THREE.Vector3(), result = pose(); result.fov = fov; result.eye = portrait ? .08 : .1;
     for (let distance = 18; distance < 400; distance *= 1.03) {
       probe.position.copy(direction).multiplyScalar(distance); probe.lookAt(0, 0, 0); probe.updateProjectionMatrix(); probe.updateMatrixWorld();
@@ -291,7 +291,9 @@ export class UniverseEngine {
       let best = Infinity, slot = name.site.slot;
       name.boxes.forEach((box, k) => {
         let cost = Math.max(0, 80 - box[1]) * 80 + Math.max(0, box[3] - this.height + (this.height < 500 ? 56 : 100)) * 40 + k * 5 + Math.max(0, Math.hypot((box[0] + box[2]) / 2 - spots[index].x, (box[1] + box[3]) / 2 - spots[index].y) - spots[index].r) * 6 + (k === name.site.slot ? -14 : 0);
-        taken.forEach(world => { cost += overlap(box, world); }); names.forEach((other, j) => { if (j !== index) cost += overlap(box, other.boxes[other.site.slot]) * 9; });
+        taken.forEach(world => { cost += overlap(box, world); });
+        // On the narrowest phones a name must also read as belonging to its own world, not to a neighbour.
+        if (this.width < 350) { const reach = (s: typeof spots[number]) => Math.hypot(Math.max(box[0] - s.x, 0, s.x - box[2]), Math.max(box[1] - s.y, 0, s.y - box[3])) - s.r * .8, own = reach(spots[index]); spots.forEach((s, j) => { if (j !== index) cost += Math.max(0, own + 4 - reach(s)) * 22; }); } names.forEach((other, j) => { if (j !== index) cost += overlap(box, other.boxes[other.site.slot]) * 9; });
         if (cost < best) { best = cost; slot = k; }
       }); name.site.slot = slot;
     });
