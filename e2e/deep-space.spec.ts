@@ -29,6 +29,11 @@ test('all worlds can be reached, with rocks near the world and none in the galax
   await page.waitForFunction(() => (window as unknown as Lab).__universe.rocks.group.visible); await travel(page, '/#galaxy'); await page.evaluate(() => (window as unknown as Lab).__universe.skip()); await page.waitForFunction(() => !(window as unknown as Lab).__universe.rocks.group.visible);
 });
 
+test('a direct link to a world finds its rocks in place', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('universe-quality', 'lite')); await page.goto(`/#project-${projects[0].slug}`); await live(page);
+  await expect.poll(() => page.evaluate(() => ((window as unknown as { __universe: { rocks: { group: { children: { count: number }[] } } } }).__universe.rocks.group.children).reduce((n, c) => n + c.count, 0)), { timeout: 20000 }).toBeGreaterThan(10);
+});
+
 test('sound is off until asked for, names the real destination, and stops at once', async ({ page }) => {
   await page.addInitScript(() => { const w = window as unknown as Lab; w.__said = []; w.__cancelled = 0; Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [], speak: (u: SpeechSynthesisUtterance) => { w.__said.push(u.text); }, cancel: () => { w.__cancelled++; } } }); });
   await setup(page); const said = () => page.evaluate(() => (window as unknown as Lab).__said); const target = projects.find(p => p.slug === 'red-queen')!;

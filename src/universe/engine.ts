@@ -80,7 +80,7 @@ export class UniverseEngine {
     const pieces: [THREE.Object3D, THREE.Camera, THREE.Scene?][] = [[this.scene, this.camera], [bridge.scene, this.cabinCamera]];
     // The whole scene at once: compiling the ship by itself would count its lamps twice, and prepare programs nobody uses.
     // One after the other, with a pause for the page in between.
-    await Promise.race([(async () => { for (const [object, camera, scene] of pieces) { if (this.disposed || generation !== this.generation) return; await this.prepare(object, camera, scene); await new Promise(done => setTimeout(done, 30)); } })(), new Promise(done => setTimeout(done, 2500))]); if (this.disposed || generation !== this.generation) return; await this.rehearse(generation); if (this.disposed || generation !== this.generation) return; this.modelled = true; this.reflectedFor = ''; this.invalidate();
+    await Promise.race([(async () => { for (const [object, camera, scene] of pieces) { if (this.disposed || generation !== this.generation) return; await this.prepare(object, camera, scene); await new Promise(done => setTimeout(done, 30)); } })(), new Promise(done => setTimeout(done, 2500))]); if (this.disposed || generation !== this.generation) return; await this.rehearse(generation); if (this.disposed || generation !== this.generation) return; this.modelled = true; if (!this.flight) this.field(this.place); this.reflectedFor = ''; this.invalidate();
   }
   /** Draws everything a voyage will need once, off screen and one piece per frame, so the first departure never stalls. A machine that is too slow for this stops early: being usable comes first. */
   private async rehearse(generation: number) {
