@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from 'react';
+import type { Phase } from './voyage';
 
 export type Tier = 'cinematic' | 'balanced' | 'lite';
+/** Where the visitor watches from. "cinematic" lets the ship choose. The voyage itself never depends on it. */
+export type View = 'cinematic' | 'bridge' | 'deck' | 'chase' | 'exterior';
 /** What the visitor asked for. "auto" lets the engine measure and decide; "off" never starts WebGL. */
 export type QualityChoice = 'auto' | Tier | 'off';
 export type Status = 'idle' | 'loading' | 'ready' | 'failed' | 'off';
@@ -19,9 +22,13 @@ export type UniverseState = {
   settled: boolean;
   /** The last world visited, so the galaxy can be picked up where it was left. */
   last: string | null;
+  view: View;
+  /** The movement of the current voyage, and the world it leads to. */
+  phase: Phase; bound: string | null;
+  sound: boolean;
 };
 
-let state: UniverseState = { place: { kind: 'ambient' }, status: 'idle', flying: false, hover: null, choice: 'auto', tier: 'balanced', still: false, settled: false, last: null };
+let state: UniverseState = { place: { kind: 'ambient' }, status: 'idle', flying: false, hover: null, choice: 'auto', tier: 'balanced', still: false, settled: false, last: null, view: 'cinematic', phase: 'idle', bound: null, sound: false };
 const initial = state;
 const listeners = new Set<() => void>();
 
@@ -56,6 +63,8 @@ export function travel(hash: string, replace = false) {
   dispatchEvent(new Event('universe:travel'));
 }
 
+/** Project names by slug, for announcements. */
+export const shipNames: Record<string, string> = {};
 /** Label elements are positioned by the engine every frame, outside React. */
 export const labelElements = new Map<string, HTMLElement>();
 /** Pointer steering from the galaxy surface to the camera. */

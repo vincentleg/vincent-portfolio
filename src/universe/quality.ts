@@ -4,12 +4,12 @@ export type TierSettings = {
   maxPixelRatio: number; stars: number; dust: number; farStars: number; segments: number;
   /** Texels per cube face: distant worlds, then the world being visited. */
   map: 256; mapNear: 256 | 512 | 1024; weather: 512 | 1024; paintsPerFrame: number;
-  wideTextures: boolean; detail: boolean; msaa: number; bloom: boolean; streaks: number; liveReflections: boolean; hull: number;
+  wideTextures: boolean; detail: boolean; msaa: number; bloom: boolean; streaks: number; drift: number; rocks: number; shadow: number; lens: boolean; liveReflections: boolean; hull: number;
 };
 export const tiers: Record<Tier, TierSettings> = {
-  cinematic: { maxPixelRatio: 2, stars: 52000, dust: 26, farStars: 9000, segments: 128, map: 256, mapNear: 1024, weather: 1024, paintsPerFrame: 2, wideTextures: true, detail: true, msaa: 4, bloom: true, streaks: 420, liveReflections: true, hull: 1 },
-  balanced: { maxPixelRatio: 1.5, stars: 22000, dust: 14, farStars: 5000, segments: 96, map: 256, mapNear: 512, weather: 512, paintsPerFrame: 1, wideTextures: false, detail: true, msaa: 2, bloom: true, streaks: 220, liveReflections: true, hull: .7 },
-  lite: { maxPixelRatio: 1, stars: 7000, dust: 0, farStars: 2200, segments: 56, map: 256, mapNear: 256, weather: 512, paintsPerFrame: 1, wideTextures: false, detail: false, msaa: 0, bloom: false, streaks: 90, liveReflections: false, hull: .45 },
+  cinematic: { maxPixelRatio: 2, stars: 52000, dust: 26, farStars: 9000, segments: 128, map: 256, mapNear: 1024, weather: 1024, paintsPerFrame: 2, wideTextures: true, detail: true, msaa: 4, bloom: true, streaks: 1500, drift: 1100, rocks: 780, shadow: 2048, lens: true, liveReflections: true, hull: 1 },
+  balanced: { maxPixelRatio: 1.5, stars: 22000, dust: 14, farStars: 5000, segments: 96, map: 256, mapNear: 512, weather: 512, paintsPerFrame: 1, wideTextures: false, detail: true, msaa: 2, bloom: true, streaks: 700, drift: 500, rocks: 330, shadow: 1024, lens: true, liveReflections: true, hull: .7 },
+  lite: { maxPixelRatio: 1, stars: 7000, dust: 0, farStars: 2200, segments: 56, map: 256, mapNear: 256, weather: 512, paintsPerFrame: 1, wideTextures: false, detail: false, msaa: 0, bloom: false, streaks: 260, drift: 160, rocks: 90, shadow: 0, lens: false, liveReflections: false, hull: .45 },
 };
 const lower: Record<Tier, Tier | null> = { cinematic: 'balanced', balanced: 'lite', lite: null };
 

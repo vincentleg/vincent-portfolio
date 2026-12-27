@@ -1,7 +1,10 @@
 import * as THREE from 'three';
-import { BlendFunction, BloomEffect, ClearPass, EffectComposer, EffectPass, NoiseEffect, RenderPass, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
+import { BlendFunction, BloomEffect, ClearPass, EffectComposer, EffectPass, NoiseEffect, RenderPass, ShaderPass, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
+import { createAsteroids } from './asteroids';
+import { createBridge, type Bridge } from './bridge';
 import { createCabin, type Cabin } from './cabin';
-import { bakeReflections, createGalaxy, createPanels, createSky, createStreaks } from './environment';
+import { bakeReflections, createGalaxy, createPanels, createSky, createStreaks, createTunnel } from './environment';
+import { lensFragment } from './glsl';
 import { identityOf, seedOf, type Identity } from './identities';
 import { destinationPosition, galaxyExtent } from './layout';
 import { isPainted, loadMaps, loadStrip } from './maps';
@@ -10,22 +13,29 @@ import { createPlanet, disposeTree, SUN, type Maps, type Planet } from './planet
 import { FrameBudget, tiers, type TierSettings } from './quality';
 import { createShip, type Ship } from './ship';
 import { flightControl, getUniverse, labelElements, onScreen, placeKey, setUniverse, steering, type Place, type Tier } from './store';
-import { covered, CUTS, headingOn, plot, pointOn, soft, speedAt, type Course, type Manner } from './voyage';
+import { covered, CUTS, headingOn, jumpAt, phaseAt, plot, pointOn, sailed, soft, speedAt, thrustAt, type Course, type Manner } from './voyage';
 
-export type Destination = { slug: string; accent: string; category: string };
+export type Destination = { slug: string; name: string; accent: string; category: string };
 /** Where the ship is, what it faces, where that sits on screen (x, y), and where the visitor stands in the cabin (eye). */
 type Pose = { position: THREE.Vector3; look: THREE.Vector3; fov: number; x: number; y: number; shiftX: number; shiftY: number; eye: number; outside: boolean };
 type Site = { slug: string; at: THREE.Vector3; size: number; extent: number; identity: Identity; orbit: THREE.LineLoop<THREE.BufferGeometry, THREE.LineBasicMaterial>; planet: Planet | null; maps: Maps | null; near: Maps | null; light: number; slot: number; shown: number };
 type Flight = { manner: Manner; from: Pose; to: Pose; fromTurn: THREE.Quaternion; toTurn: THREE.Quaternion; course: Course; t: number; seconds: number; side: number };
 
+// One invalid pixel, spread by the bloom, would black out the screen. Every material ends with this clamp.
+if (!THREE.ShaderChunk.colorspace_fragment.includes('SAFE')) THREE.ShaderChunk.colorspace_fragment = `/* SAFE */ gl_FragColor.rgb = min(max(gl_FragColor.rgb, vec3(0.)), vec3(200.));\n${THREE.ShaderChunk.colorspace_fragment}`;
+/** What the camera shows now. "bare" is open space behind a page of text; the others are places on or around the ship. */
+type Shot = 'bridge' | 'deck' | 'bare' | 'chase' | 'exterior' | 'pass' | 'opening' | 'moored';
+const INSIDE = new Set<Shot>(['bridge', 'deck', 'bare']), PASS = [.16, .425] as const;
 const UP = new THREE.Vector3(0, 1, 0), SHIP = .34, CABIN_LIMIT = -.45;
 const pose = (): Pose => ({ position: new THREE.Vector3(), look: new THREE.Vector3(), fov: 38, x: 0, y: 0, shiftX: 0, shiftY: 0, eye: .3, outside: false });
 const copyPose = (to: Pose, from: Pose) => { const { position, look } = to; Object.assign(to, from); to.position = position.copy(from.position); to.look = look.copy(from.look); return to; };
 const lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp;
 
 export class UniverseEngine {
-  private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(38, 1, .02, 420); private cabinCamera = new THREE.PerspectiveCamera(38, 1, .03, 12);
-  private composer: EffectComposer | null = null; private cabinPasses: (ClearPass | RenderPass)[] = []; private settings!: TierSettings; private budget!: FrameBudget; private time = { value: 0 };
+  private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(38, 1, .02, 420); private cabinCamera = new THREE.PerspectiveCamera(38, 1, .03, 30);
+  private composer: EffectComposer | null = null; private cabinPasses: (ClearPass | RenderPass)[] = []; private lens: ShaderPass | null = null;
+  private bridge!: Bridge; private rocks!: ReturnType<typeof createAsteroids>; private tunnel!: ReturnType<typeof createTunnel>; private nebula: { textures: THREE.CubeTexture[]; dispose: () => void } | null = null; private modelled = false;
+  private shot: Shot = 'bare'; private orbit = 0; private jump = 0; private thrust = 0; private helm = [0, 1.9, 2.5, 0, 0, 46]; private shipTurn = new THREE.Quaternion(); private settings!: TierSettings; private budget!: FrameBudget; private time = { value: 0 };
   private painter: Painter | null = null; private weather: { textures: THREE.CubeTexture[]; dispose: () => void } | null = null; private sky!: ReturnType<typeof createSky>; private reflections!: THREE.WebGLRenderTarget; private live: THREE.WebGLRenderTarget | null = null; private pmrem: THREE.PMREMGenerator; private panels = createPanels();
   private galaxy!: ReturnType<typeof createGalaxy>; private streaks!: ReturnType<typeof createStreaks>; private ship!: Ship; private cabin!: Cabin; private sun = new THREE.DirectionalLight('#fff1e0', 3.4);
   private sites: Site[] = []; private place: Place = { kind: 'ambient' }; private requested = false; private current = pose(); private turn = new THREE.Quaternion(); private flight: Flight | null = null; private arrived = false;
@@ -39,7 +49,7 @@ export class UniverseEngine {
   get identities() { return new Map(this.destinations.map(d => [d.slug, { identity: identityOf(d), seed: seedOf(d.slug) }])); }
 
   constructor(private canvas: HTMLCanvasElement, private destinations: Destination[], private tier: Tier, private automatic: boolean, private onLost: () => void) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }); this.renderer.info.autoReset = false; this.renderer.autoClear = true; this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }); this.renderer.info.autoReset = false; this.renderer.autoClear = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; this.renderer.shadowMap.autoUpdate = false; this.pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.add(this.camera, this.sun, this.sun.target); this.sun.position.copy(SUN).multiplyScalar(60); this.host = canvas.parentElement!;
     canvas.addEventListener('webglcontextlost', this.lost); this.observer = new ResizeObserver(() => this.resize()); this.observer.observe(this.host);
     this.build(); this.resize(); flightControl.skip = () => this.skip(); this.frameId = requestAnimationFrame(this.frame);
@@ -53,29 +63,41 @@ export class UniverseEngine {
   // ---- construction -------------------------------------------------------------------------------------------
   private build() {
     this.settings = tiers[this.tier]; this.budget = new FrameBudget(this.tier, this.automatic); this.budget.pause(performance.now(), 3500); const s = this.settings;
-    this.sky = createSky(s); this.scene.add(this.sky.group); this.reflections = bakeReflections(this.renderer);
-    this.streaks = createStreaks(s.streaks); this.scene.add(this.streaks.lines); this.ship = createShip(this.reflections.texture, s.hull, this.time); this.ship.group.scale.setScalar(SHIP); this.ship.group.visible = false; this.scene.add(this.ship.group);
+    this.sky = createSky(s, this.time); this.scene.add(this.sky.group); this.renderer.shadowMap.enabled = !!s.shadow; this.sun.castShadow = !!s.shadow; if (s.shadow) { const { shadow } = this.sun, reach = SHIP * .62; shadow.map?.dispose(); shadow.map = null; shadow.mapSize.set(s.shadow, s.shadow); Object.assign(shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: .1, far: 1.4 }); shadow.camera.updateProjectionMatrix(); shadow.bias = -.0005; shadow.normalBias = .0006; shadow.radius = 2; } this.reflections = bakeReflections(this.renderer);
+    this.streaks = createStreaks(s.streaks); this.tunnel = createTunnel(this.time); this.scene.add(this.streaks.lines, this.tunnel.mesh); this.ship = createShip(this.reflections.texture, s.hull, this.time); this.ship.group.scale.setScalar(SHIP); this.ship.show(false); this.scene.add(this.ship.group); this.bridge = createBridge(this.reflections.texture, this.time, s.hull); this.rocks = createAsteroids(this.reflections.texture, s.rocks, s.hull > .9, this.time); this.scene.add(this.rocks.group);
     if (s.bloom) {
-      this.renderer.toneMapping = THREE.NoToneMapping; this.composer = new EffectComposer(this.renderer, { frameBufferType: THREE.HalfFloatType, multisampling: s.msaa }); this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.renderer.toneMapping = THREE.NoToneMapping; this.composer = new EffectComposer(this.renderer, { frameBufferType: THREE.HalfFloatType, multisampling: s.msaa }); this.composer.addPass(new RenderPass(this.scene, this.camera)); this.lens = null; if (s.lens) { this.lens = new ShaderPass(new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 1., 1.); }', fragmentShader: lensFragment, depthTest: false, depthWrite: false, uniforms: { inputBuffer: { value: null }, uCentre: { value: new THREE.Vector2(.5, .5) }, uPull: { value: 0 }, uWave: { value: 0 }, uRipple: { value: 0 }, uAspect: { value: 1 } } }), 'inputBuffer'); this.lens.enabled = false; this.composer.addPass(this.lens); }
       const noise = new NoiseEffect({ blendFunction: BlendFunction.SOFT_LIGHT }); noise.blendMode.opacity.value = .12;
       this.composer.addPass(new EffectPass(this.camera, new BloomEffect({ mipmapBlur: true, luminanceThreshold: 1.35, luminanceSmoothing: .5, intensity: .55, radius: .74 }), new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC }), new VignetteEffect({ darkness: .42, offset: .3 }), noise));
     } else this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.stats.tier = this.tier; this.reflectedFor = ''; const generation = ++this.generation; void this.work(generation);
+    this.stats.tier = this.tier; this.reflectedFor = ''; const generation = ++this.generation; this.modelled = false; void this.furnish(generation); void this.work(generation);
+  }
+  /** Fetches ship, bridge, pilot and rocks, then compiles them before anyone looks. */
+  private async furnish(generation: number) {
+    const { ship, bridge, rocks } = this; await Promise.all([ship.load(), bridge.load(), rocks.load()].map(p => p.catch(() => {}))); if (this.disposed || generation !== this.generation) { [ship.group, bridge.scene, rocks.group].forEach(disposeTree); return; }
+    await Promise.race([Promise.all([this.prepare(ship.group, this.camera, this.scene), this.prepare(bridge.scene, this.cabinCamera), this.prepare(rocks.group, this.camera, this.scene), this.prepare(this.tunnel.mesh, this.camera, this.scene)]), new Promise(done => setTimeout(done, 2500))]); if (this.disposed || generation !== this.generation) return; await this.rehearse(generation); if (this.disposed || generation !== this.generation) return; this.modelled = true; this.reflectedFor = ''; this.invalidate();
+  }
+  /** Draws everything a voyage will need once, off screen and one piece per frame, so the first departure never stalls. A machine that is too slow for this stops early: being usable comes first. */
+  private async rehearse(generation: number) {
+    const buffer = this.composer?.inputBuffer, r = this.renderer; if (!buffer) return; const rest = () => new Promise<void>(done => setTimeout(done, 24)), began = performance.now(), alive = () => !this.disposed && generation === this.generation && !!this.composer && performance.now() - began < 3500, camera = new THREE.PerspectiveCamera(170, 1, .001, 500);
+    const draw = (scene: THREE.Object3D, view: THREE.Camera, only?: THREE.Object3D) => { const was = r.getRenderTarget(), clear = r.autoClear, hidden: THREE.Object3D[] = []; if (only) scene.children.forEach(o => { if (o !== only && o.visible && !(o instanceof THREE.Light)) { o.visible = false; hidden.push(o); } }); const seen = only?.visible; if (only) only.visible = true; r.autoClear = true; r.setRenderTarget(buffer); r.render(scene, view); r.setRenderTarget(was); r.autoClear = clear; hidden.forEach(o => { o.visible = true; }); if (only) only.visible = seen!; };
+    const each = async (root: THREE.Object3D, step: () => void) => { const all: THREE.Object3D[] = []; root.traverse(o => { if ((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints) all.push(o); }); const culled = all.map(o => o.frustumCulled), layers = all.map(o => o.layers.mask); for (let i = 0; i < all.length; i += 6) { if (!alive()) break; all.forEach((o, k) => { o.layers.mask = k >= i && k < i + 6 ? layers[k] : 0; o.frustumCulled = false; }); step(); all.forEach((o, k) => { o.layers.mask = layers[k]; o.frustumCulled = culled[k]; }); await rest(); } };
+    try { const { ship, bridge } = this; await each(bridge.scene, () => draw(bridge.scene, camera)); if (!alive()) return; camera.position.copy(ship.group.position); camera.updateMatrixWorld(); await each(ship.group, () => { ship.show(true); r.shadowMap.needsUpdate = !!this.settings.shadow; draw(this.scene, camera, ship.group); ship.show(this.outside); }); for (const o of [this.rocks.group, this.tunnel.mesh, this.streaks.lines]) { if (!alive()) return; draw(this.scene, camera, o); await rest(); } } catch { /* A rehearsal is never worth an error. */ }
   }
   /** Compiles for the buffer that will really be drawn to; otherwise the driver compiles again at first sight. */
   private prepare(root: THREE.Object3D, camera: THREE.Camera, scene?: THREE.Scene) { this.renderer.setRenderTarget(this.composer?.inputBuffer ?? null); const done = this.renderer.compileAsync(root, camera, scene); this.renderer.setRenderTarget(null); return done.catch(() => {}); }
   /** Cabin proportions follow the orientation, so it is built with the layout. */
   private buildCabin(portrait: boolean) {
     if (this.cabin) { disposeTree(this.cabin.scene); this.cabin.dispose(); } this.cabin = createCabin((this.live ?? this.reflections).texture, this.time, portrait, this.settings.hull); this.cabinPasses.forEach(p => { this.composer?.removePass(p); p.dispose(); }); this.cabinPasses = [];
-    if (this.composer) { const depth = new ClearPass(false, true, false), inside = new RenderPass(this.cabin.scene, this.cabinCamera); inside.clear = false; this.composer.addPass(depth, 1); this.composer.addPass(inside, 2); this.cabinPasses = [depth, inside]; }
+    if (this.composer) { const depth = new ClearPass(false, true, false), inside = new RenderPass(this.cabin.scene, this.cabinCamera); inside.clear = false; const at = this.lens ? 2 : 1; this.composer.addPass(depth, at); this.composer.addPass(inside, at + 1); this.cabinPasses = [depth, inside]; }
     void this.prepare(this.cabin.scene, this.cabinCamera);
   }
   private teardown() {
     this.generation++; this.waiting.splice(0).forEach(w => w(false));
     this.sites.forEach(site => { if (site.planet) { this.scene.remove(site.planet.group); disposeTree(site.planet.group); } site.maps?.dispose(); site.near?.dispose(); this.scene.remove(site.orbit); disposeTree(site.orbit); }); this.sites = [];
     if (this.galaxy) { this.galaxy.map.dispose(); disposeTree(this.galaxy.group); this.scene.remove(this.galaxy.group); }
-    for (const o of [this.sky.group, this.streaks.lines, this.ship.group]) { this.scene.remove(o); disposeTree(o); } this.sky.map.dispose(); this.ship.dispose(); disposeTree(this.cabin.scene); this.cabin.dispose(); this.cabin = undefined as unknown as Cabin; this.cabinPasses = [];
-    this.painter?.dispose(); this.painter = null; this.weather?.dispose(); this.weather = null; this.reflections.dispose(); this.live?.dispose(); this.live = null; this.composer?.dispose(); this.composer = null; this.portrait = null;
+    for (const o of [this.sky.group, this.streaks.lines, this.ship.group, this.tunnel.mesh, this.rocks.group]) { this.scene.remove(o); disposeTree(o); } this.sky.map.dispose(); this.ship.dispose(); this.rocks.material.dispose(); disposeTree(this.bridge.scene); disposeTree(this.cabin.scene); this.nebula?.dispose(); this.nebula = null; this.cabin.dispose(); this.cabin = undefined as unknown as Cabin; this.cabinPasses = [];
+    this.painter?.dispose(); this.painter = null; this.weather?.dispose(); this.weather = null; this.reflections.dispose(); this.live?.dispose(); this.live = null; this.composer?.dispose(); this.composer = null; this.lens = null; this.portrait = null;
   }
   setTier(tier: Tier, automatic = this.automatic) {
     this.automatic = automatic; if (tier === this.tier) { this.budget = new FrameBudget(tier, automatic); return; }
@@ -109,6 +131,7 @@ export class UniverseEngine {
     void this.prepare(this.ship.group, this.camera, this.scene); void this.prepare(this.streaks.lines, this.camera, this.scene); this.ship.textures.forEach(t => this.renderer.initTexture(t));
     if (!await step()) return; const sky = isPainted('weather') ? await loadStrip('weather', this.settings.weather, 1, this.renderer, step).catch(() => null) : null; if (!alive()) return;
     if (sky) this.weather = sky; else { const painted = await (await this.openPainter()).paintWeather(256, step); if (!painted) return; this.weather = { textures: [painted.texture], dispose: () => painted.dispose() }; }
+    const gas = await loadStrip('nebula', this.settings.wideTextures ? 512 : 256, 1, this.renderer, step).catch(() => null); if (!alive()) { gas?.dispose(); return; } if (gas) { this.nebula = gas; this.sky.setNebula(gas.textures[0]); }
     while (alive()) {
       const wanted = this.wanted(), target = this.sites.find(s => s.slug === wanted && !s.planet) ?? ((this.settings.mapNear > this.settings.map && this.sites.find(s => s.slug === wanted && !s.near)) || this.sites.find(s => !s.planet));
       if (!target) { if (!await step()) return; continue; }
@@ -153,15 +176,25 @@ export class UniverseEngine {
   }
   go(place: Place) {
     this.requested = true; if (placeKey(place) === placeKey(this.place) && this.arrived) return; const from = this.place, first = !this.arrived; this.place = place; if (!this.width) return;
-    steering.azimuth = steering.tilt = 0; const to = this.goal(place), settle = () => { copyPose(this.current, to); this.face(this.current, this.turn); this.flight = null; this.dip = 0; setUniverse({ flying: false }); this.invalidate(); };
+    steering.azimuth = steering.tilt = 0; const to = this.goal(place), settle = () => { copyPose(this.current, to); this.face(this.current, this.turn); this.flight = null; this.dip = 0; setUniverse({ flying: false, phase: place.kind === 'focus' ? 'arrived' : 'idle', bound: place.kind === 'focus' ? place.slug : null }); this.field(place); this.invalidate(); };
     if (first) { this.arrived = true; settle(); if (place.kind === 'threshold' && !this.still) { this.flight = this.plan('opening', this.current, to, this.portrait ? 3.6 : 4.8); this.outside = true; } return; }
     if (this.still) { settle(); return; }
     // An interrupted flight continues from where the ship is; if we were watching from outside, a short dip hides the return aboard.
     const wasOutside = this.outside; this.azimuth = this.tilt = 0; if (wasOutside) this.dip = 1; const same = 'slug' in from && 'slug' in place && from.slug === place.slug, far = (k: Place['kind']) => k === 'ambient';
     const manner: Manner = far(place.kind) || (far(from.kind) && place.kind !== 'focus') ? 'cut' : same || place.kind === 'galaxy' || place.kind === 'threshold' ? 'glide' : 'voyage', phone = this.portrait;
-    if (manner === 'cut') { this.dip = 1; const start = copyPose(pose(), to); if (!to.outside) start.position.sub(to.look).multiplyScalar(1.16).add(to.look); copyPose(this.current, start); this.face(this.current, this.turn); this.flight = to.outside ? null : this.plan('cut', start, to, 1.8); setUniverse({ flying: false }); return; }
-    const seconds = manner === 'voyage' ? (place.kind === 'world' ? (phone ? 2.9 : 3.6) : phone ? 4.3 : 6.4) : same ? 1.5 : from.kind === 'threshold' || place.kind === 'threshold' ? (phone ? 2.6 : 3.4) : phone ? 1.9 : 2.5;
-    this.flight = this.plan(manner, this.current, to, seconds); setUniverse({ flying: true }); if (manner === 'voyage' && 'slug' in place && from.kind === 'galaxy') this.chosenAt = 0;
+    if (manner === 'cut') { this.dip = 1; const start = copyPose(pose(), to); if (!to.outside) start.position.sub(to.look).multiplyScalar(1.16).add(to.look); copyPose(this.current, start); this.face(this.current, this.turn); this.flight = to.outside ? null : this.plan('cut', start, to, 1.8); setUniverse({ flying: false, phase: 'idle', bound: null }); return; }
+    const seconds = manner === 'voyage' ? (place.kind === 'world' ? (phone ? 3.2 : 4) : phone ? 7 : 9.6) : same ? 1.5 : from.kind === 'threshold' || place.kind === 'threshold' ? (phone ? 2.6 : 3.4) : phone ? 1.9 : 2.5;
+    this.flight = this.plan(manner, this.current, to, seconds); this.field(place); const told = manner === 'voyage' && place.kind === 'focus'; setUniverse({ flying: true, phase: told ? 'plot' : 'idle', bound: told ? (place as { slug: string }).slug : null }); if (manner === 'voyage' && 'slug' in place && from.kind === 'galaxy') this.chosenAt = 0;
+  }
+  /** Lays the rocks for this leg, or clears them. */
+  private field(place: Place) {
+    const site = place.kind === 'focus' ? this.sites.find(s => s.slug === place.slug) : null; this.rocks.group.visible = !!site; if (!site) return; const to = this.flight?.to ?? this.goal(place), course = this.flight?.course ?? { points: [to.position, to.position, to.position, to.position].map(v => v.clone()) as Course['points'], length: 0 }; this.rocks.lay(course, site.at, site.size, seedOf(site.slug) * 1000 | 0);
+  }
+  /** The camera for this instant. Views are a choice of the visitor; the voyage underneath is the same. */
+  private choose(): Shot {
+    const { flight, place } = this, { view } = getUniverse(); if (place.kind === 'ambient') return 'moored'; if (flight?.manner === 'opening' && flight.t < CUTS.opening[1]) return 'opening';
+    if (flight?.manner === 'voyage' && (view === 'cinematic' || place.kind === 'world') && flight.t >= PASS[0] && flight.t < PASS[1]) return 'pass'; if (place.kind === 'world') return 'bare';
+    if (view !== 'cinematic') return view; return flight?.manner === 'voyage' || place.kind === 'focus' ? 'bridge' : 'deck';
   }
   private plan(manner: Manner, start: Pose, to: Pose, seconds: number): Flight {
     const from = copyPose(pose(), start), toTurn = this.face(to, new THREE.Quaternion()), fromTurn = this.turn.clone(), span = to.position.clone().sub(from.position), length = span.length(), arriving = to.look.clone().sub(to.position).normalize();
@@ -181,7 +214,7 @@ export class UniverseEngine {
     if (width < 2 || height < 2) return; if (!force && width === this.width && height === this.height) return;
     this.width = width; this.height = height; const portrait = width / height < .86; if (portrait !== this.portrait) this.arrange(portrait);
     this.applyResolution(); this.camera.aspect = this.cabinCamera.aspect = width / height; this.labelSizes.clear(); this.budget.pause(performance.now(), 800);
-    if (this.arrived) { this.flight = null; this.dip = 0; setUniverse({ flying: false }); copyPose(this.current, this.goal(this.place)); this.face(this.current, this.turn); } else if (this.requested) this.go(this.place); this.invalidate();
+    if (this.arrived) { this.flight = null; this.dip = 0; setUniverse({ flying: false }); copyPose(this.current, this.goal(this.place)); this.face(this.current, this.turn); this.field(this.place); } else if (this.requested) this.go(this.place); this.invalidate();
   }
   private applyResolution() { const ratio = Math.min(devicePixelRatio || 1, this.settings.maxPixelRatio) * this.budget.scale; this.renderer.setPixelRatio(ratio); if (this.composer) this.composer.setSize(this.width, this.height, false); else this.renderer.setSize(this.width, this.height, false); this.stats.scale = this.budget.scale; }
 
@@ -190,7 +223,7 @@ export class UniverseEngine {
     this.frameId = 0; if (this.disposed || !this.active) return; this.frameId = requestAnimationFrame(this.frame); if (!this.width || !this.arrived) return;
     this.waiting.splice(0, this.settings.paintsPerFrame).forEach(go => go(true));
     const elapsed = this.last ? now - this.last : 16; this.last = now; const delta = Math.min(elapsed / 1000, .05);
-    if (!this.ready) { const wanted = this.wanted(), there = this.place.kind === 'ambient' || (wanted ? this.sites.some(s => s.slug === wanted && s.planet) : this.stats.worlds > 0); if (there || now - this.startedAt > 9000) { this.ready = true; this.budget.pause(now, 2500); setUniverse({ status: 'ready' }); } else if (!this.still) return; else this.dirty = true; }
+    if (!this.ready) { const wanted = this.wanted(), there = this.modelled && (this.place.kind === 'ambient' || (wanted ? this.sites.some(s => s.slug === wanted && s.planet) : this.stats.worlds > 0)); if (there || now - this.startedAt > 9000) { this.ready = true; this.budget.pause(now, 2500); setUniverse({ status: 'ready' }); } else if (!this.still) return; else this.dirty = true; }
     if (this.still && !this.dirty) return; this.dirty = false; if (!this.still) this.time.value += delta; this.step(this.still ? 0 : delta); this.reflect(); this.render();
     this.stats.frames++; this.stats.median = this.budget.lastMedian; this.placeLabels(now); if (this.still) return;
     const verdict = this.budget.sample(now, elapsed); if (!verdict) return; if ('scale' in verdict) this.applyResolution(); else if ('tier' in verdict) this.setTier(verdict.tier); else setUniverse({ still: true, settled: true });
@@ -202,80 +235,100 @@ export class UniverseEngine {
   private v = new THREE.Vector3(); private w = new THREE.Vector3(); private q = new THREE.Quaternion(); private m = new THREE.Matrix4(); private one = new THREE.Vector3();
   private along(heading: THREE.Vector3, out: THREE.Quaternion) { return out.setFromRotationMatrix(this.m.lookAt(this.one.set(0, 0, 0), heading, UP)); }
   private step(delta: number) {
-    const { current, camera, turn } = this, flight = this.flight; let speed = 0, outside = current.outside, shot = 0;
+    const { current, camera, turn } = this, flight = this.flight, rate = (r: number) => delta ? 1 - Math.exp(-delta * r) : 1; let speed = 0, jump = 0, thrust = .06, burn = 0;
     if (flight) {
-      if (this.ready) flight.t = Math.min(1, flight.t + delta / flight.seconds); const { t, manner, from, to, course } = flight, s = covered(t), window = CUTS[manner];
-      pointOn(course, s, current.position); current.look.copy(to.look); speed = manner === 'voyage' ? speedAt(t) : 0;
-      if (manner === 'voyage') {
-        headingOn(course, s, this.v); this.along(this.v, this.q); const [out, back] = window!;
-        if (t < back) turn.copy(flight.fromTurn).slerp(this.q, soft(t / (out + .05))); else turn.copy(this.q).slerp(flight.toTurn, soft((t - back) / (.94 - back)));
-        current.eye = t < out ? lerp(from.eye, .34, soft(t / out)) : lerp(.42, to.eye, soft((t - back) / (1 - back))); current.fov = t < back ? lerp(from.fov, 40, soft(t / out)) : lerp(42, to.fov, soft((t - back) / (1 - back))); const k = t < back ? 1 - soft(t / out) : 0; current.shiftX = from.shiftX * k; current.shiftY = from.shiftY * k;
+      if (this.ready) flight.t = Math.min(1, flight.t + delta / flight.seconds); const { t, manner, from, to, course } = flight, voyage = manner === 'voyage', s = voyage ? sailed(t) : covered(t); pointOn(course, s, current.position); current.look.copy(to.look);
+      if (voyage) {
+        jump = jumpAt(t); thrust = thrustAt(t); burn = soft((t - .16) / .2) * (1 - soft((t - .64) / .1)); speed = Math.max(jump, burn * .35); headingOn(course, s, this.v); this.along(this.v, this.q);
+        if (t < .62) turn.copy(flight.fromTurn).slerp(this.q, soft(soft(t / .32))); else turn.copy(this.q).slerp(flight.toTurn, soft((t - .62) / .32));
+        // The lens opens with the acceleration and closes gently on arrival.
+        const back = soft((t - .62) / .34), k = 1 - soft(t / .26); current.eye = t < .5 ? lerp(from.eye, .34, soft(t / .16)) : lerp(.34, to.eye, back); current.fov = lerp(lerp(from.fov, 40, soft(t / .28)) + jump * 9, to.fov, back); current.shiftX = from.shiftX * k; current.shiftY = from.shiftY * k; if (this.place.kind === 'focus' && t < 1) setUniverse({ phase: phaseAt(t) });
       } else {
-        const k = soft(soft(t)); turn.copy(flight.fromTurn).slerp(flight.toTurn, k); current.fov = lerp(from.fov, to.fov, k); current.shiftX = lerp(from.shiftX, to.shiftX, k); current.shiftY = lerp(from.shiftY, to.shiftY, k);
+        const k = soft(soft(t)); turn.copy(flight.fromTurn).slerp(flight.toTurn, k); current.fov = lerp(from.fov, to.fov, k); current.shiftX = lerp(from.shiftX, to.shiftX, k); current.shiftY = lerp(from.shiftY, to.shiftY, k); thrust = .06 + Math.sin(t * Math.PI) * .4;
         // Boarding and leaving: the visitor walks through the deck while the ship turns.
-        current.eye = manner === 'opening' ? lerp(to.eye + .5, to.eye, soft((t - .5) / .5)) : lerp(from.eye, to.eye, from.eye > to.eye ? soft(t * 1.7) : soft(t * 1.3 - .3)); speed = manner === 'glide' && course.length > 12 ? speedAt(t) * .5 : 0;
+        current.eye = manner === 'opening' ? lerp(to.eye + .5, to.eye, soft((t - .5) / .5)) : lerp(from.eye, to.eye, from.eye > to.eye ? soft(t * 1.7) : soft(t * 1.3 - .3)); speed = manner === 'glide' && course.length > 12 ? speedAt(t) * .2 : 0;
       }
-      if (window) { outside = t >= window[0] && t < window[1]; shot = (t - window[0]) / (window[1] - window[0]); const gap = Math.min(window[0] ? Math.abs(t - window[0]) : 1, Math.abs(t - window[1])) * flight.seconds; if (gap < .2) this.dip = Math.max(this.dip, 1 - gap / .2); }
-      if (t >= 1) { copyPose(current, to); turn.copy(flight.toTurn); this.flight = null; speed = 0; outside = to.outside; this.reflectedFor = ''; setUniverse({ flying: false }); }
+      // Cuts between inside and outside happen in a short breath of darkness, prepared in advance.
+      const cuts = manner === 'opening' ? [CUTS.opening[1]] : voyage && (getUniverse().view === 'cinematic' || this.place.kind === 'world') ? PASS : []; for (const cut of cuts) { const gap = Math.abs(t - cut) * flight.seconds; if (gap < .22) this.dip = Math.max(this.dip, soft(1 - gap / .22)); }
+      if (t >= 1) { copyPose(current, to); turn.copy(flight.toTurn); this.flight = null; speed = 0; this.reflectedFor = ''; setUniverse({ flying: false, ...(this.place.kind === 'focus' ? { phase: 'arrived' as const } : {}) }); }
     }
-    const rate = (r: number) => delta ? 1 - Math.exp(-delta * r) : 1; this.dip = this.dip < .004 || !delta ? 0 : this.dip * Math.exp(-delta * 7); this.outside = outside;
+    const shot = this.choose(), before = this.shot, rigs = shot === 'chase' || shot === 'exterior', fresh = shot !== before && !(rigs && (before === 'chase' || before === 'exterior')); if (fresh) { this.dip = Math.max(this.dip, this.still ? 0 : .96); this.orbit = shot === 'exterior' && this.place.kind !== 'galaxy' ? 1 : 0; this.helm = this.seat(); this.reflectedFor = ''; } this.shot = shot; const outside = this.outside = !INSIDE.has(shot);
+    this.jump += (jump - this.jump) * rate(9); this.thrust += (thrust - this.thrust) * rate(3.2); this.dip = this.dip < .004 || !delta ? 0 : this.dip * Math.exp(-delta * 6);
     this.azimuth += (steering.azimuth - this.azimuth) * rate(4.5); this.tilt += (steering.tilt - this.tilt) * rate(4.5); const free = this.still ? 0 : 1; this.headX += (steering.pointerX * free - this.headX) * rate(2.2); this.headY += (steering.pointerY * free - this.headY) * rate(2.2);
     // Inertia: the cabin answers acceleration and turns a little late.
     this.sway.x += ((speed - this.speed) * 6 - this.sway.x) * rate(3); this.speed += (speed - this.speed) * rate(5);
-    const { v, w } = this;
-    if (outside) this.film(shot, flight, delta);
-    else {
-      if (this.flight) { camera.position.copy(current.position); camera.quaternion.copy(turn); }
-      else { // Holding position: dragging moves the ship around what it is looking at.
-        const drift = this.still ? 0 : Math.sin(this.time.value * .07) * .03; v.copy(current.position).sub(current.look).applyAxisAngle(UP, this.azimuth + drift); const flat = Math.hypot(v.x, v.z), length = v.length(), raised = clamp(Math.atan2(v.y, flat) + this.tilt, -.35, 1.35); if (flat > .001) { const k = Math.cos(raised) * length / flat; v.set(v.x * k, Math.sin(raised) * length, v.z * k); }
-        camera.position.copy(v).add(current.look); this.face(current, camera.quaternion, camera.position);
-      }
-      camera.fov = current.fov;
+    const { v, w } = this, place = this.place, wide = place.kind === 'galaxy'; let shift = 1;
+    if (this.flight) { camera.position.copy(current.position); camera.quaternion.copy(turn); }
+    else { // Holding position: dragging moves the ship around what it is looking at.
+      const drift = this.still ? 0 : Math.sin(this.time.value * .07) * .03, swing = shot === 'exterior' && !wide ? 0 : this.azimuth; v.copy(current.position).sub(current.look).applyAxisAngle(UP, swing + drift); const flat = Math.hypot(v.x, v.z), length = v.length(), raised = clamp(Math.atan2(v.y, flat) + (shot === 'exterior' && !wide ? 0 : this.tilt), -.35, 1.35); if (flat > .001) { const k = Math.cos(raised) * length / flat; v.set(v.x * k, Math.sin(raised) * length, v.z * k); }
+      camera.position.copy(v).add(current.look); this.face(current, camera.quaternion, camera.position);
     }
-    camera.updateProjectionMatrix(); if (!outside) { camera.projectionMatrix.elements[8] -= current.shiftX; camera.projectionMatrix.elements[9] -= current.shiftY; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); } camera.updateMatrixWorld();
-    // The cabin shares the camera's orientation; only the visitor's head moves inside it.
-    const inside = !outside && current.eye > CABIN_LIMIT; this.cabinPasses.forEach(p => { p.enabled = inside; }); this.cabin.scene.visible = inside;
-    if (inside) { const c = this.cabinCamera; c.fov = current.fov; c.updateProjectionMatrix(); this.cabin.group.quaternion.copy(camera.quaternion); c.quaternion.copy(camera.quaternion); c.position.set(this.headX * .035, .0 - this.headY * .02 + this.sway.x * .02, current.eye + this.speed * .05).applyQuaternion(camera.quaternion); this.cabin.setTravel(this.speed); }
-    this.ship.group.visible = outside; this.ship.setPower(outside ? (current.outside ? .3 : flight?.manner === 'opening' ? .25 : .45 + this.speed * .75) : 0);
-    this.streaks.lines.visible = this.speed > .03; if (this.streaks.lines.visible) { this.streaks.uniforms.uSpeed.value = this.speed * (outside ? .5 : .9) * (this.portrait ? .8 : 1); this.streaks.uniforms.uTravel.value += delta * this.speed * 42; this.streaks.lines.position.copy(camera.position); if (flight) this.along(headingOn(flight.course, covered(flight.t), v), this.streaks.lines.quaternion); }
-    this.sky.follow(camera, this.renderer.getPixelRatio()); this.galaxy.setView(camera, this.height, this.renderer.getPixelRatio()); const place = this.place, wide = place.kind === 'galaxy'; this.galaxy.gain.value += ((wide ? 1 : place.kind === 'ambient' ? .5 : 0) - this.galaxy.gain.value) * rate(1.6); this.galaxy.group.visible = this.galaxy.gain.value > .01;
-    const chosen = 'slug' in place ? place.slug : place.kind === 'threshold' ? this.sites[0]?.slug : null, near = this.sites.find(s => s.slug === chosen), aspect = this.width / this.height; let cx = 0, cy = 0; if (near) { w.copy(near.at).project(camera); cx = w.x; cy = w.y; }
+    camera.fov = current.fov; if (rigs) shift = this.follow(flight, fresh, rate, shot === 'exterior' && !wide); else if (outside) { shift = 0; this.film(flight ? shot === 'pass' ? (flight.t - PASS[0]) / (PASS[1] - PASS[0]) : flight.t / CUTS.opening[1] : 0, flight); }
+    camera.updateProjectionMatrix(); camera.projectionMatrix.elements[8] -= current.shiftX * shift; camera.projectionMatrix.elements[9] -= current.shiftY * shift; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); camera.updateMatrixWorld();
+
+    const chosen = 'slug' in place ? place.slug : place.kind === 'threshold' ? this.sites[0]?.slug : null, near = this.sites.find(s => s.slug === chosen), aspect = this.width / this.height; let cx = 0, cy = 0, nearness = 0; if (near) { w.copy(near.at).project(camera); cx = clamp(w.x, -1, 1); cy = clamp(w.y, -1, 1); nearness = soft((near.size / camera.position.distanceTo(near.at) - .04) / .16) * (1 - this.jump); }
+    // The room shares the camera's orientation; only the visitor's head moves inside it.
+    const room = shot === 'bridge' ? this.bridge : this.cabin, inside = shot === 'bridge' || (shot === 'deck' && current.eye > CABIN_LIMIT); this.inner = inside ? room.scene : null; this.cabinPasses.forEach(p => { p.enabled = inside; }); if (this.cabinPasses[1]) (this.cabinPasses[1] as RenderPass).mainScene = room.scene;
+    this.dawn = outside ? .15 : this.dawn + (1 - this.dawn) * rate(1.1); const c = this.cabinCamera;
+    if (shot === 'bridge') {
+      const seat = this.seat(), h = this.helm; seat.forEach((x, i) => { h[i] += (x - h[i]) * rate(1.7); }); c.fov = h[5] + this.jump * 5; c.position.set(h[0] + this.headX * .07, h[1] - this.headY * .035 + Math.sin(this.time.value * .5) * .004 * free, h[2] + this.sway.x * .05); c.rotation.set(h[3], h[4], 0, 'YXZ'); c.updateProjectionMatrix(); c.updateMatrixWorld();
+      this.bridge.setDawn(this.dawn); this.bridge.light(near?.identity.air ?? '#b8d0ea', rate(2), cx, cy); this.bridge.update({ delta, thrust: this.thrust, warp: this.jump, phase: flight?.manner === 'voyage' ? flight.t < .4 || flight.t > .6 ? 1 : .3 : 0, nearness: wide ? .25 : nearness });
+    } else if (inside) { c.fov = current.fov; c.updateProjectionMatrix(); this.cabin.group.quaternion.copy(camera.quaternion); c.quaternion.copy(camera.quaternion); c.position.set(this.headX * .035, -this.headY * .02 + this.sway.x * .02, current.eye + this.speed * .05).applyQuaternion(camera.quaternion); this.cabin.setTravel(this.speed); this.cabin.setDawn(this.dawn); this.cabin.light(near?.identity.air ?? '#b8d0ea', rate(2)); }
+
+    this.ship.show(outside); this.ship.setPower(outside ? this.thrust : 0, this.jump); if (outside) { this.ship.update(delta, camera); this.sun.target.position.copy(this.ship.group.position); this.sun.position.copy(SUN).multiplyScalar(.7).add(this.ship.group.position); this.renderer.shadowMap.needsUpdate = !!this.settings.shadow; } this.sun.intensity = 3.4 * (1 - this.jump * .7);
+    // The jump: stars draw out, a tunnel opens around the course, and space bends towards its end.
+    const { lines, uniforms } = this.streaks, { mesh, uniforms: wall } = this.tunnel, moving = !!flight && this.speed > .02; lines.visible = moving; mesh.visible = moving && this.jump > .01;
+    if (moving) { this.along(headingOn(flight!.course, flight!.manner === 'voyage' ? sailed(flight!.t) : covered(flight!.t), v), lines.quaternion); mesh.quaternion.copy(lines.quaternion); lines.position.copy(camera.position); mesh.position.copy(camera.position); uniforms.uSpeed.value = Math.min(1, burn * .55 + this.jump * .8 + (flight!.manner === 'voyage' ? 0 : this.speed)); uniforms.uLength.value = .12 + burn * burn * 2.2 + this.jump * 24; uniforms.uTravel.value += delta * (2 + burn * 12 + this.jump * 64); uniforms.uPixel.value = 2 * Math.tan(camera.fov * Math.PI / 360) / (this.height * this.renderer.getPixelRatio()); wall.uGain.value = this.jump * this.jump * .85; if (near) wall.uTint.value.set(near.identity.air); }
+    if (this.lens) { this.lens.enabled = moving && this.jump > .015; if (this.lens.enabled) { const u = (this.lens.fullscreenMaterial as THREE.ShaderMaterial).uniforms, t = flight!.t; w.copy(camera.position).addScaledVector(v, 50).project(camera); if (w.z < 1) u.uCentre.value.set(clamp(w.x * .5 + .5, -1, 2), clamp(w.y * .5 + .5, -1, 2)); u.uAspect.value = aspect; u.uPull.value = this.jump * (shot === 'exterior' ? .07 : outside ? .22 : 1); const entering = (t - .37) / .1, leaving = (t - .6) / .11, wave = entering > 0 && entering < 1 ? entering : leaving > 0 && leaving < 1 ? 1 - leaving : -1; u.uWave.value = wave * 1.25; u.uRipple.value = wave < 0 ? 0 : Math.sin(wave * Math.PI); } }
+
+    if (delta || this.still) { if (near && !wide) this.sky.setMood(near.identity.air, near.identity.light, place.kind === 'focus' ? .95 : .6, near.at); else this.sky.setMood('#3f78b8', '#8a63b0', .6, camera.position); } this.sky.dim.value = 1 - this.jump * .85; this.sky.follow(camera, this.renderer.getPixelRatio(), camera.position); this.sky.update(delta, camera, !!flight || place.kind === 'world'); this.galaxy.setView(camera, this.height, this.renderer.getPixelRatio()); this.galaxy.gain.value += ((wide ? 1 : place.kind === 'ambient' ? .5 : 0) - this.galaxy.gain.value) * rate(1.6); this.galaxy.group.visible = this.galaxy.gain.value > .01; if (this.rocks.group.visible !== (place.kind === 'focus' && (!flight || flight.t > .6))) this.rocks.group.visible = place.kind === 'focus' && (!flight || flight.t > .6);
     const travelling = !!this.flight && this.flight.manner !== 'cut' && (outside || this.flight.t < .8) && this.flight.manner !== 'opening';
     for (const site of this.sites) {
       const mine = site.slug === chosen, bright = place.kind === 'focus' && mine ? 1 : site.slug === this.hover ? .8 : wide && site.slug === getUniverse().last ? .3 : 0; site.light += (bright - site.light) * rate(6); site.orbit.material.opacity = wide ? .085 + site.light * .5 : 0; site.orbit.visible = wide && !this.flight;
-      // Neighbours step aside when they would sit behind the text, or crowd the chosen world.
-      let shown = 1; if (!travelling && !wide) { if (place.kind === 'ambient') shown = 0; else if (!mine) { w.copy(site.at).project(camera); if (w.z < 1 && ((this.portrait ? w.y < .02 : w.x < .1) || w.y > .7 || Math.hypot((w.x - cx) * aspect, w.y - cy) < 1.15)) shown = 0; } }
+      // Neighbours step aside when they would sit behind the text, or crowd the chosen world. In the jump there are no worlds at all.
+      let shown = 1; if (this.jump > .3) shown = 0; else if (!travelling && !wide) { if (place.kind === 'ambient') shown = 0; else if (!mine) { w.copy(site.at).project(camera); if (w.z < 1 && ((this.portrait ? w.y < .02 : w.x < .1) || w.y > .7 || Math.hypot((w.x - cx) * aspect, w.y - cy) < 1.15)) shown = 0; } }
       if (site.planet) site.shown += (shown - site.shown) * rate(travelling || wide ? 5 : 8); if (site.planet) { site.planet.group.visible = site.shown > .02; if (site.planet.group.visible) { site.planet.group.scale.setScalar(site.size * Math.max(site.shown, .001) * (1 + (wide ? site.light * .06 : 0))); site.planet.update(this.time.value, delta, 1); } }
     }
     this.chosenAt = delta ? this.chosenAt + delta : 9; const opening = this.chosenAt / 1.1; this.halo.visible = opening < 1 && !!near; if (this.halo.visible) { if (!this.halo.parent) this.scene.add(this.halo); const grown = 1 - (1 - opening) ** 3; this.halo.position.copy(near!.at); this.halo.quaternion.copy(camera.quaternion); this.halo.scale.setScalar(near!.extent * (1.02 + grown * .62)); this.halo.material.opacity = .6 * (1 - opening) ** 1.5; }
-    this.dawn = outside ? .15 : this.dawn + (1 - this.dawn) * rate(1.1); this.cabin.setDawn(this.dawn); this.cabin.light(near?.identity.air ?? '#b8d0ea', rate(2));
     if (this.dip !== this.shownDip) { this.shownDip = this.dip; this.host.style.setProperty('--dip', this.dip.toFixed(3)); }
   }
-  /** The outside shots. The camera is placed in the ship's own frame, so hull, worlds and light stay in one space. */
-  private film(shot: number, flight: Flight | null, delta: number) {
-    const { camera, current, turn, v, w } = this, ship = this.ship.group, wide = this.portrait ? flight?.manner === 'voyage' ? 2.35 : 1.75 : 1, forward = new THREE.Vector3(), right = new THREE.Vector3(), k = soft(shot); ship.position.copy(current.position);
-    if (flight?.manner === 'voyage') { headingOn(flight.course, covered(flight.t), forward); this.along(forward, ship.quaternion); headingOn(flight.course, Math.min(1, covered(flight.t) + .08), v); const bank = clamp(v.cross(forward).y * 1.8, -.4, .4); ship.quaternion.multiply(this.q.setFromAxisAngle(this.one.set(0, 0, 1), bank)); }
+  private inner: THREE.Scene | null = null;
+  /** Where the visitor stands on the bridge: behind the pilot, to one side, so the world stays in view. [x, y, z, pitch, yaw, lens] */
+  private seat() { const { kind } = this.place, flying = this.flight?.manner === 'voyage' && this.flight.t < .8; if (this.portrait) return kind === 'focus' && !flying ? [.34, 1.98, 2.75, -.3, .03, 56] : kind === 'galaxy' ? [.3, 2.5, 3.1, -.02, 0, 56] : [.36, 1.86, 2.5, -.1, .06, 58]; return flying ? [.62, 1.8, 1.95, -.075, .1, 50] : kind === 'focus' ? [-.6, 1.84, 2.1, -.06, .02, 48] : kind === 'galaxy' ? [.3, 2.35, 2.9, .06, 0, 50] : [-.72, 1.86, 2.2, -.05, 0, 48]; }
+  /** Chase and exterior: one rig. The ship flies ahead of the navigating camera; the exterior view swings around it. Returns how much of the framing shift applies. */
+  private follow(flight: Flight | null, fresh: boolean, rate: (r: number) => number, swing: boolean) {
+    const { camera, current, v, w } = this, ship = this.ship.group, wide = this.portrait ? 1.7 : 1, forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), focus = this.place.kind === 'focus', voyage = flight?.manner === 'voyage';
+    this.orbit += ((swing ? 1 : 0) - this.orbit) * rate(2.1); const swung = soft(this.orbit), aside = voyage ? 1 - soft(flight.t / .2) + soft((flight.t - .74) / .24) : 1; const k = swung * (1 - aside); const x = this.portrait ? 0 : focus ? .3 * aside : 0, lift = this.portrait ? focus && !voyage ? .1 : -.24 : -.3, run = 2.7 + this.jump * .7;
+    ship.position.copy(camera.position).addScaledVector(forward, run * SHIP * wide).addScaledVector(right, x * SHIP * wide).addScaledVector(up, lift * SHIP * wide);
+    // Under way the bow follows the course and banks into it; at rest the ship lies across the view.
+    if (voyage && flight.t < .8) { const s = sailed(flight.t); headingOn(flight.course, s, w); this.along(w, this.q); headingOn(flight.course, Math.min(1, s + .08), v); this.q.multiply(new THREE.Quaternion().setFromAxisAngle(this.one.set(0, 0, 1), clamp(v.cross(w).y * 1.8, -.4, .4))); } else this.along(w.copy(forward).setY(forward.y * .4).normalize().applyAxisAngle(UP, focus ? lerp(-.5, -1.2, swung) - this.azimuth * 1.7 * swung : -.22), this.q); if (fresh) this.shipTurn.copy(this.q); else this.shipTurn.slerp(this.q, rate(1.9)); ship.quaternion.copy(this.shipTurn);
+    if (k > .001) { const a = 0.86 + this.azimuth * 1.6 + (this.still ? 0 : Math.sin(this.time.value * .06) * .1), e = clamp(.2 + this.tilt, -.5, 1), far = (1.75 + this.jump * .3) * SHIP * wide, p = copyPose(pose(), current); w.copy(forward).multiplyScalar(-Math.cos(a) * Math.cos(e)).addScaledVector(right, Math.sin(a) * Math.cos(e)).addScaledVector(up, Math.sin(e)).multiplyScalar(far).add(ship.position); p.look.copy(ship.position); p.fov = 36; p.x = 0; p.y = this.portrait ? .05 : 0; this.face(p, this.q, w); camera.position.lerp(w, k); camera.quaternion.slerp(this.q, k); camera.fov = lerp(camera.fov, 36 + this.jump * 8, k); }
+    return 1 - k;
+  }
+  /** Staged shots: the passage alongside the ship, the approach on arrival, and the ship at rest behind the inner pages. */
+  private film(shot: number, flight: Flight | null) {
+    const { camera, current, turn, v, w } = this, ship = this.ship.group, wide = this.portrait ? flight?.manner === 'voyage' ? 2.1 : 1.75 : 1, forward = new THREE.Vector3(), right = new THREE.Vector3(), k = soft(shot); ship.position.copy(current.position);
+    if (flight?.manner === 'voyage') { const s = sailed(flight.t); headingOn(flight.course, s, forward); this.along(forward, ship.quaternion); headingOn(flight.course, Math.min(1, s + .08), v); const bank = clamp(v.cross(forward).y * 1.8, -.4, .4); ship.quaternion.multiply(this.q.setFromAxisAngle(this.one.set(0, 0, 1), bank)); }
     else if (flight?.manner === 'opening') { ship.quaternion.copy(turn); forward.set(0, 0, -1).applyQuaternion(turn); }
     else { forward.copy(current.look).sub(current.position).normalize(); this.along(forward, ship.quaternion); }
     right.copy(forward).cross(UP).normalize(); const at = (a: number, s: number, u: number) => camera.position.copy(ship.position).addScaledVector(forward, a * SHIP * wide).addScaledVector(right, s * SHIP * wide).addScaledVector(UP, u * SHIP * wide);
-    if (flight?.manner === 'voyage') { at(lerp(1.7, -2.5, k), lerp(1.55, .95, k) * flight.side, lerp(.2, .72, k)); w.copy(ship.position).addScaledVector(forward, SHIP * lerp(0, this.portrait ? .3 : 1.1, k)); camera.fov = 36; camera.up.copy(UP); camera.lookAt(w); }
-    else if (flight?.manner === 'opening') { at(lerp(-2.7, -1.6, k), lerp(-1.5, -.95, k), lerp(.8, .5, k)); const p = pose(); p.look.copy(ship.position).addScaledVector(forward, SHIP * lerp(0, .3, k)); p.fov = camera.fov = 38; p.x = this.portrait ? 0 : .22; p.y = this.portrait ? .2 : .08; this.face(p, camera.quaternion, camera.position); }
-    else { const a = (this.still ? 0 : Math.sin(this.time.value * .05) * .12) + this.azimuth + .5; v.copy(forward).multiplyScalar(Math.cos(a) * 2).addScaledVector(right, Math.sin(a) * -2.4); at(0, 0, .75); camera.position.addScaledVector(v, SHIP * wide); const p = pose(); p.look.copy(ship.position); p.fov = 34; p.x = current.x; p.y = current.y; camera.fov = 34; this.face(p, camera.quaternion, camera.position); }
-    void delta;
+    if (flight?.manner === 'voyage') { at(lerp(1.05, -1.75, k), lerp(.92, .5, k) * flight.side, lerp(.14, .42, k)); w.copy(ship.position).addScaledVector(forward, SHIP * lerp(.08, this.portrait ? .15 : .55, k)); camera.fov = 38 + this.jump * 8; camera.up.copy(UP); camera.lookAt(w); }
+    else if (flight?.manner === 'opening') { at(lerp(-1.75, -.55, k), lerp(-1.2, -.62, k), lerp(.62, .26, k)); const p = pose(); p.look.copy(ship.position).addScaledVector(forward, SHIP * lerp(0, .22, k)); p.fov = camera.fov = 38; p.x = this.portrait ? 0 : .24; p.y = this.portrait ? .2 : .08; this.face(p, camera.quaternion, camera.position); }
+    else { const a = (this.still ? 0 : Math.sin(this.time.value * .05) * .12) + this.azimuth + .5; v.copy(forward).multiplyScalar(Math.cos(a) * 1.7).addScaledVector(right, Math.sin(a) * -2.05); at(0, 0, .62); camera.position.addScaledVector(v, SHIP * wide); const p = pose(); p.look.copy(ship.position); p.fov = 34; p.x = current.x; p.y = current.y; camera.fov = 34; this.face(p, camera.quaternion, camera.position); }
   }
   /** Lets hull and cabin mirror the space around them: rendered once per stop, never per frame. */
   private reflect() {
     if (!this.settings.liveReflections || !this.ready || this.speed > .05) return; const id = `${placeKey(this.place)}:${this.outside}`; if (this.reflectedFor === id || (this.flight && this.flight.manner !== 'opening')) return; this.reflectedFor = id;
-    const hidden = this.ship.group.visible; this.ship.group.visible = false; this.panels.position.copy(this.camera.position); this.panels.quaternion.copy(this.camera.quaternion); this.scene.add(this.panels); this.panels.visible = !this.outside;
-    const next = this.pmrem.fromScene(this.scene, .01, .1, 400, { size: 256, position: this.camera.position }); this.scene.remove(this.panels); this.ship.group.visible = hidden; this.live?.dispose(); this.live = next; this.cabin.setEnvironment(next.texture); this.ship.setEnvironment(next.texture);
+    this.ship.show(false); this.panels.position.copy(this.camera.position); this.panels.quaternion.copy(this.camera.quaternion); this.scene.add(this.panels); this.panels.visible = !this.outside;
+    const next = this.pmrem.fromScene(this.scene, .01, .1, 400, { size: 256, position: this.camera.position }); this.scene.remove(this.panels); this.ship.show(this.outside); this.live?.dispose(); this.live = next; this.cabin.setEnvironment(next.texture); this.bridge.setEnvironment(next.texture); this.rocks.material.envMap = next.texture; this.ship.setEnvironment(next.texture);
   }
   private render() {
-    this.renderer.info.reset(); if (this.composer) this.composer.render(); else { this.renderer.autoClear = true; this.renderer.render(this.scene, this.camera); if (this.cabin.scene.visible) { this.renderer.autoClear = false; this.renderer.clearDepth(); this.renderer.render(this.cabin.scene, this.cabinCamera); this.renderer.autoClear = true; } }
+    this.renderer.info.reset(); if (this.composer) this.composer.render(); else { this.renderer.autoClear = true; this.renderer.render(this.scene, this.camera); if (this.inner) { this.renderer.autoClear = false; this.renderer.clearDepth(); this.renderer.render(this.inner, this.cabinCamera); this.renderer.autoClear = true; } }
     this.stats.calls = this.renderer.info.render.calls; this.stats.triangles = this.renderer.info.render.triangles;
   }
   /** Names are real links in the page; this keeps them beside their world without overlapping. */
   private placeLabels(now: number) {
-    onScreen.clear(); if (this.place.kind !== 'galaxy' || this.outside) return; const v = new THREE.Vector3(), scale = this.height / 2 / Math.tan(this.camera.fov * Math.PI / 360), taken: [number, number, number, number][] = [];
+    onScreen.clear(); if (this.place.kind !== 'galaxy') return; const v = new THREE.Vector3(), scale = this.height / 2 / Math.tan(this.camera.fov * Math.PI / 360), taken: [number, number, number, number][] = [];
     const spots = this.sites.map(site => { v.copy(site.at).applyMatrix4(this.camera.matrixWorldInverse); const depth = -v.z; v.copy(site.at).project(this.camera); return { site, x: (v.x + 1) / 2 * this.width, y: (1 - v.y) / 2 * this.height, r: site.extent * scale / Math.max(depth, .1), depth }; }).filter(s => s.depth > 0);
     spots.forEach(s => { onScreen.set(s.site.slug, { x: s.x, y: s.y, r: s.r, depth: s.depth }); const b = s.r * .62; taken.push([s.x - b, s.y - b, s.x + b, s.y + b]); });
     const decide = now - this.slotsAt > 300 || this.still; if (decide) this.slotsAt = now;

@@ -2,7 +2,8 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { Destination, UniverseEngine } from './engine';
-import { getUniverse, placeFromLocation, setUniverse, steering, subscribeUniverse, useUniverse, type QualityChoice } from './store';
+import { chooseView, useHelm } from './helm';
+import { getUniverse, placeFromLocation, setUniverse, shipNames, steering, subscribeUniverse, useUniverse, type QualityChoice } from './store';
 
 const STORAGE = 'universe-quality';
 export function chooseQuality(choice: QualityChoice) { try { localStorage.setItem(STORAGE, choice); } catch {} setUniverse({ choice, settled: false, still: matchMedia('(prefers-reduced-motion: reduce)').matches }); }
@@ -10,10 +11,10 @@ export function chooseQuality(choice: QualityChoice) { try { localStorage.setIte
 /** One canvas for the whole site. It lives in the root layout, so a journey continues from page to page. */
 export function UniverseCanvas({ destinations }: { destinations: Destination[] }) {
   const pathname = usePathname(), host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), engine = useRef<UniverseEngine | null>(null);
-  const [attempt, setAttempt] = useState(0), [begun, setBegun] = useState(false); const status = useUniverse(s => s.status), choice = useUniverse(s => s.choice), off = choice === 'off';
+  const [attempt, setAttempt] = useState(0), [begun, setBegun] = useState(false); const status = useUniverse(s => s.status), choice = useUniverse(s => s.choice), off = choice === 'off'; useHelm();
 
   useEffect(() => {
-    const slugs = destinations.map(d => d.slug); const read = () => { const place = placeFromLocation(location.pathname, location.hash, slugs, getUniverse().place); setUniverse({ place, last: 'slug' in place ? place.slug : getUniverse().last }); };
+    const slugs = destinations.map(d => d.slug); destinations.forEach(d => { shipNames[d.slug] = d.name; }); const read = () => { const place = placeFromLocation(location.pathname, location.hash, slugs, getUniverse().place); setUniverse({ place, last: 'slug' in place ? place.slug : getUniverse().last }); };
     read(); const settle = requestAnimationFrame(read); const events = ['popstate', 'hashchange', 'universe:travel']; events.forEach(e => addEventListener(e, read)); return () => { cancelAnimationFrame(settle); events.forEach(e => removeEventListener(e, read)); };
   }, [pathname, destinations]);
   useEffect(() => {
@@ -32,9 +33,9 @@ export function UniverseCanvas({ destinations }: { destinations: Destination[] }
       const state = getUniverse(), automatic = state.choice === 'auto', tier = automatic ? guessTier(gpu) : state.choice as 'lite';
       const lost = () => { if (cancelled) return; setUniverse({ status: 'failed', flying: false }); running?.dispose(); running = null; engine.current = null; if (attempt < 2) window.setTimeout(() => { if (!cancelled) setAttempt(a => a + 1); }, 900); };
       running = engine.current = new Engine(canvas.current, destinations, tier, automatic, lost); setUniverse({ tier });
-      const apply = () => { const s = getUniverse(); if (!running) return; running.setStill(s.still); running.hover = s.hover; running.go(s.place); if (s.still) running.invalidate(); }; let before = ''; unsubscribe = subscribeUniverse(() => { const s = getUniverse(), key = `${s.still}|${s.hover}|${JSON.stringify(s.place)}`; if (key !== before) { before = key; apply(); } }); apply();
+      const apply = () => { const s = getUniverse(); if (!running) return; running.setStill(s.still); running.hover = s.hover; running.go(s.place); running.invalidate(); if (s.still) running.invalidate(); }; let before = ''; unsubscribe = subscribeUniverse(() => { const s = getUniverse(), key = `${s.still}|${s.hover}|${s.view}|${JSON.stringify(s.place)}`; if (key !== before) { before = key; apply(); } }); apply();
       const visible = () => running?.setActive(!document.hidden && scrollY < innerHeight * 1.08); const pointer = (e: PointerEvent) => { if (e.pointerType === 'mouse') { steering.pointerX = e.clientX / innerWidth * 2 - 1; steering.pointerY = e.clientY / innerHeight * 2 - 1; } }; visible();
-      addEventListener('scroll', visible, { passive: true }); document.addEventListener('visibilitychange', visible); addEventListener('pointermove', pointer, { passive: true }); (window as Window & { __universe?: UniverseEngine }).__universe = running;
+      addEventListener('scroll', visible, { passive: true }); document.addEventListener('visibilitychange', visible); addEventListener('pointermove', pointer, { passive: true }); Object.assign(window, { __universe: running, __view: chooseView });
       cleanups.push(() => { removeEventListener('scroll', visible); document.removeEventListener('visibilitychange', visible); removeEventListener('pointermove', pointer); });
     }).catch(() => { if (!cancelled) setUniverse({ status: 'failed', flying: false }); });
     return () => { cancelled = true; unsubscribe(); cleanups.forEach(f => f()); running?.dispose(); engine.current = null; };

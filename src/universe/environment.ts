@@ -1,21 +1,38 @@
 import * as THREE from 'three';
-import { dustFragment, dustVertex, farStarFragment, farStarVertex, glowFragment, localVertex, skyFragment, starFragment, starVertex, streakFragment, streakVertex } from './glsl';
+import { cometFragment, driftVertex, dustFragment, dustVertex, farStarFragment, farStarVertex, glowFragment, localVertex, meteorFragment, skyFragment, starFragment, starVertex, streakFragment, streakVertex, tunnelFragment } from './glsl';
 import { disposeTree, SUN } from './planets';
 import type { TierSettings } from './quality';
 
 const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const;
 const random = (seed: number) => () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
-/** The real Milky Way (NASA, Deep Star Maps 2020), graded down, with sharp stars in front of it. Both stay infinitely far away. */
-export function createSky(settings: TierSettings) {
-  const group = new THREE.Group(), ready = { value: 0 }, map = new THREE.TextureLoader().load(`/universe/milky-way-${settings.wideTextures ? 4096 : 2048}.webp`, () => { ready.value = 1; }); map.wrapS = THREE.RepeatWrapping; map.minFilter = THREE.LinearFilter; map.generateMipmaps = false;
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(250, 48, 32), new THREE.ShaderMaterial({ vertexShader: localVertex, fragmentShader: skyFragment, side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uMap: { value: map }, uGain: { value: .25 }, uReady: ready } })); dome.renderOrder = -10; dome.frustumCulled = false; group.add(dome);
-  const rnd = random(5), n = settings.farStars, position = new Float32Array(n * 3), tint = new Float32Array(n * 3), size = new Float32Array(n), c = new THREE.Color(), hues = ['#9dbcff', '#c9dbff', '#ffffff', '#fff1dc', '#ffd2a1'];
-  for (let i = 0; i < n; i++) { const z = rnd() * 2 - 1, a = rnd() * 6.2832, r = Math.sqrt(1 - z * z), m = Math.pow(rnd(), 14); position.set([Math.cos(a) * r, z, Math.sin(a) * r], i * 3); c.set(hues[Math.floor(rnd() * 5)]).multiplyScalar(.12 + Math.pow(rnd(), 3) * .5 + m * 2.4); tint.set([c.r, c.g, c.b], i * 3); size[i] = 1.25 + m * 2.6 + rnd() * .5; }
+/** The real Milky Way (NASA, Deep Star Maps 2020), graded down, with nebulae, sharp stars, a comet and the odd meteor in front of it. All of it stays infinitely far away. */
+export function createSky(settings: TierSettings, time: { value: number }) {
+  const group = new THREE.Group(), ready = { value: 0 }, dim = { value: 1 }, map = new THREE.TextureLoader().load(`/universe/milky-way-${settings.wideTextures ? 4096 : 2048}.webp`, () => { ready.value = 1; }); map.wrapS = THREE.RepeatWrapping; map.minFilter = THREE.LinearFilter; map.generateMipmaps = false;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(250, 48, 32), new THREE.ShaderMaterial({ vertexShader: localVertex, fragmentShader: skyFragment, side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uMap: { value: map }, uGain: { value: .25 }, uReady: ready, uNebula: { value: null as THREE.CubeTexture | null }, uMist: { value: 0 }, uDim: dim, uHueA: { value: new THREE.Color('#1c3f66') }, uHueB: { value: new THREE.Color('#6a4a7c') } } })); dome.renderOrder = -10; dome.frustumCulled = false; group.add(dome);
+  const rnd = random(5), n = settings.farStars, clusters = Array.from({ length: 7 }, () => { const z = rnd() * 1.2 - .6, a = rnd() * 6.2832, r = Math.sqrt(1 - z * z); return [Math.cos(a) * r, z, Math.sin(a) * r, .05 + rnd() * .16]; }), position = new Float32Array(n * 3), tint = new Float32Array(n * 3), size = new Float32Array(n), c = new THREE.Color(), hues = ['#9dbcff', '#c9dbff', '#ffffff', '#fff1dc', '#ffd2a1'];
+  for (let i = 0; i < n; i++) { const z = rnd() * 2 - 1, a = rnd() * 6.2832, r = Math.sqrt(1 - z * z), m = Math.pow(rnd(), 14); let at = [Math.cos(a) * r, z, Math.sin(a) * r];
+    // One star in six belongs to a cluster.
+    if (i % 6 === 0) { const k = clusters[i / 6 % clusters.length], wide = k[3] * Math.pow(rnd(), 1.6), b = rnd() * 6.2832, up = rnd() * 2 - 1; at = [k[0] + Math.cos(b) * wide, k[1] + up * wide * .8, k[2] + Math.sin(b) * wide]; const l = Math.hypot(...at); at = at.map(x => x / l); } position.set(at, i * 3); c.set(hues[Math.floor(rnd() * 5)]).multiplyScalar(.12 + Math.pow(rnd(), 3) * .5 + m * 2.4); tint.set([c.r, c.g, c.b], i * 3); size[i] = 1.25 + m * 2.6 + rnd() * .5; }
   const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(position, 3)); geometry.setAttribute('aColor', new THREE.BufferAttribute(tint, 3)); geometry.setAttribute('aSize', new THREE.BufferAttribute(size, 1)); const pixel = { value: 1 };
-  const stars = new THREE.Points(geometry, new THREE.ShaderMaterial({ ...additive, depthTest: true, vertexShader: farStarVertex, fragmentShader: farStarFragment, uniforms: { uPixel: pixel } })); stars.frustumCulled = false; stars.renderOrder = -9; group.add(stars);
+  const stars = new THREE.Points(geometry, new THREE.ShaderMaterial({ ...additive, depthTest: true, vertexShader: farStarVertex, fragmentShader: farStarFragment, uniforms: { uPixel: pixel, uTime: time, uDim: dim } })); stars.frustumCulled = false; stars.renderOrder = -9; group.add(stars);
   const flare = (scale: number, inner: string, outer: string, power: number, gain: number) => { const mesh = new THREE.Mesh(plane(), new THREE.ShaderMaterial({ ...additive, vertexShader: localVertex, fragmentShader: glowFragment, uniforms: { uInner: { value: new THREE.Color(inner) }, uOuter: { value: new THREE.Color(outer) }, uPower: { value: power }, uGain: { value: gain } } })); mesh.position.copy(SUN).multiplyScalar(200); mesh.scale.setScalar(scale); group.add(mesh); return mesh; }, sun = [flare(9, '#ffffff', '#ffe9cc', 2.2, 7), flare(80, '#ffdcb0', '#6d8fc4', 4.5, .4)];
-  return { group, map, follow: (camera: THREE.Camera, ratio: number) => { group.position.copy(camera.position); pixel.value = ratio; sun.forEach(s => s.quaternion.copy(camera.quaternion)); } };
+  // Near stars slide past the far ones when the ship moves.
+  const drifters = settings.drift, dp = new Float32Array(drifters * 3), dt = new Float32Array(drifters * 3), ds = new Float32Array(drifters), from = { value: new THREE.Vector3() }; for (let i = 0; i < drifters; i++) { dp.set([rnd() * 70, rnd() * 70, rnd() * 70], i * 3); c.set(hues[Math.floor(rnd() * 5)]).multiplyScalar(.2 + Math.pow(rnd(), 3) * .8); dt.set([c.r, c.g, c.b], i * 3); ds[i] = .8 + rnd() * 1.6; }
+  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3)); dg.setAttribute('aColor', new THREE.BufferAttribute(dt, 3)); dg.setAttribute('aSize', new THREE.BufferAttribute(ds, 1)); const drift = new THREE.Points(dg, new THREE.ShaderMaterial({ ...additive, vertexShader: driftVertex, fragmentShader: farStarFragment, uniforms: { uFrom: from, uPixel: pixel } })); drift.frustumCulled = false; group.add(drift);
+  // A comet, far off, its two tails turned away from the sun.
+  const face = (mesh: THREE.Mesh, at: THREE.Vector3, along: THREE.Vector3) => { const z = at.clone().negate().normalize(), x = along.clone().addScaledVector(z, -along.dot(z)).normalize(), y = z.clone().cross(x); mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); mesh.position.copy(at); };
+  const comet = new THREE.Mesh(plane(), new THREE.ShaderMaterial({ ...additive, vertexShader: localVertex, fragmentShader: cometFragment, uniforms: { uTime: time } })); comet.scale.set(46, 20, 1); face(comet, new THREE.Vector3(.78, .34, -.52).normalize().multiplyScalar(210), SUN); group.add(comet);
+  // Meteors: three at most, seconds apart, crossing whatever the visitor is looking at.
+  const meteors = Array.from({ length: 3 }, () => { const gain = { value: 0 }, mesh = new THREE.Mesh(plane(), new THREE.ShaderMaterial({ ...additive, vertexShader: localVertex, fragmentShader: meteorFragment, uniforms: { uGain: gain, uColor: { value: new THREE.Color('#bcdcff') } } })); mesh.visible = false; group.add(mesh); return { mesh, gain, t: 1, seconds: 1, power: 1, reach: 50, at: new THREE.Vector3(), way: new THREE.Vector3() }; }); let wait = 4;
+  const launch = (camera: THREE.Camera) => { const m = meteors.find(x => x.t >= 1); if (!m) return; const u = Math.random, right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), a = -.25 - u() * .55 + (u() < .4 ? Math.PI + .5 : 0); m.at.set(0, 0, -1).applyQuaternion(camera.quaternion).addScaledVector(right, (u() - .5) * .9).addScaledVector(up, .06 + u() * .3).normalize().multiplyScalar(205); m.way.copy(right).multiplyScalar(Math.cos(a)).addScaledVector(up, Math.sin(a)); m.t = 0; m.seconds = .8 + u() * 1.1; m.power = .5 + u() * u() * 1.2; m.reach = 45 + u() * 70; m.mesh.scale.set(14 + u() * 34, .55 + u() * .5, 1); m.mesh.visible = true; };
+  const uniforms = dome.material.uniforms as Record<string, { value: unknown }>, hueA = uniforms.uHueA.value as THREE.Color, hueB = uniforms.uHueB.value as THREE.Color, wantA = hueA.clone(), wantB = hueB.clone(), probe = new THREE.Vector3(); let mist = .5;
+  return { group, map, dim, launch, setNebula: (cube: THREE.CubeTexture) => { uniforms.uNebula.value = cube; },
+    /** Each destination tints the gas around it. */
+    setMood: (a: string, b: string, amount: number, at: THREE.Vector3) => { wantA.set(a).multiplyScalar(.36); wantB.set(b).multiplyScalar(.42); mist = amount; void at; },
+    follow: (camera: THREE.Camera, ratio: number, at: THREE.Vector3) => { group.position.copy(camera.position); pixel.value = ratio; from.value.copy(at); sun.forEach(s => s.quaternion.copy(camera.quaternion)); },
+    update: (delta: number, camera: THREE.Camera, quiet: boolean) => { const k = delta ? 1 - Math.exp(-delta * .9) : 1; hueA.lerp(wantA, k); hueB.lerp(wantB, k); const have = uniforms.uNebula.value ? mist : 0; (uniforms.uMist.value as number) += (have - (uniforms.uMist.value as number)) * k; if (!delta) return;
+      wait -= delta; if (wait < 0) { wait = 5 + Math.random() * 9; if (!quiet) launch(camera); } meteors.forEach(m => { if (m.t >= 1) return; m.t += delta / m.seconds; probe.copy(m.at).addScaledVector(m.way, (m.t - .5) * m.reach); face(m.mesh, probe, m.way); m.gain.value = m.power * Math.sin(Math.min(1, m.t) * Math.PI) ** .8 * dim.value; m.mesh.visible = m.t < 1; }); } };
 }
 /** Lamps of the ship, for its metals to reflect. */
 export function createPanels() {
@@ -55,10 +72,15 @@ export function createGalaxy(settings: TierSettings, extent: number, portrait: b
   return { group, map, gain, setView: (camera: THREE.PerspectiveCamera, height: number, pixelRatio: number) => { scale.value = height * pixelRatio / (2 * Math.tan(camera.fov * Math.PI / 360)); max.value = 5.5 * pixelRatio; glows.forEach(g => g.quaternion.copy(camera.quaternion)); } };
 }
 
-/** Fine dust along the ship's velocity. Invisible at rest. */
+/** Stars streaming past along the ship's course: a ribbon each, invisible at rest. */
 export function createStreaks(count: number) {
-  const rnd = random(77), position = new Float32Array(count * 6), end = new Float32Array(count * 2);
-  for (let i = 0; i < count; i++) { const a = rnd() * 6.283, r = .9 + Math.pow(rnd(), .6) * 13, z = rnd() * 60, x = Math.cos(a) * r, y = Math.sin(a) * r; position.set([x, y, z, x, y, z], i * 6); end[i * 2 + 1] = 1; }
-  const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(position, 3)); geometry.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
-  const uniforms = { uTravel: { value: 0 }, uSpeed: { value: 0 } }, lines = new THREE.LineSegments(geometry, new THREE.ShaderMaterial({ ...additive, vertexShader: streakVertex, fragmentShader: streakFragment, uniforms })); lines.frustumCulled = false; lines.visible = false; return { lines, uniforms };
+  const rnd = random(77), quad = new THREE.InstancedBufferGeometry(), star = new Float32Array(count * 4), hue = new Float32Array(count * 3), c = new THREE.Color(), hues = ['#8fb8ff', '#c4dcff', '#ffffff', '#bfe8ff', '#ffe0b8'];
+  quad.setAttribute('position', new THREE.Float32BufferAttribute([0, -.5, 0, 1, -.5, 0, 1, .5, 0, 0, .5, 0], 3)); quad.setIndex([0, 1, 2, 0, 2, 3]);
+  for (let i = 0; i < count; i++) { const a = rnd() * 6.283, r = 1 + Math.pow(rnd(), .62) * 20; star.set([Math.cos(a) * r, Math.sin(a) * r, rnd() * 90, Math.pow(rnd(), 2.2)], i * 4); c.set(hues[Math.floor(rnd() * 5)]); hue.set([c.r, c.g, c.b], i * 3); }
+  quad.setAttribute('aStar', new THREE.InstancedBufferAttribute(star, 4)); quad.setAttribute('aHue', new THREE.InstancedBufferAttribute(hue, 3)); quad.instanceCount = count;
+  const uniforms = { uTravel: { value: 0 }, uSpeed: { value: 0 }, uLength: { value: 1 }, uPixel: { value: .001 } }, lines = new THREE.Mesh(quad, new THREE.ShaderMaterial({ ...additive, side: THREE.DoubleSide, vertexShader: streakVertex, fragmentShader: streakFragment, uniforms })); lines.frustumCulled = false; lines.visible = false; return { lines, uniforms };
+}
+/** The wall of the jump, a sphere around the ship turned along its course. */
+export function createTunnel(time: { value: number }) {
+  const uniforms = { uTime: time, uGain: { value: 0 }, uTint: { value: new THREE.Color('#7f8cff') } }, mesh = new THREE.Mesh(new THREE.SphereGeometry(160, 64, 40), new THREE.ShaderMaterial({ ...additive, side: THREE.BackSide, vertexShader: localVertex, fragmentShader: tunnelFragment, uniforms })); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = -5; return { mesh, uniforms };
 }

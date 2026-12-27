@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   icons: { icon: '/icon.svg' }, openGraph: { type: 'website', locale: 'en_US', siteName: 'Vincent Leguide', title: 'Building what comes next.', description: 'AI, technology and entrepreneurship: the story and projects of Vincent Leguide.', images: ['/opengraph-image'] }, twitter: { card: 'summary_large_image', images: ['/opengraph-image'] }
 };
 export const viewport: Viewport = { themeColor: '#03050a', viewportFit: 'cover' };
-const destinations = projects.map(({ slug, accent, category }) => ({ slug, accent, category }));
+const destinations = projects.map(({ slug, name, accent, category }) => ({ slug, name, accent, category }));
 const chart = projects.map(({ slug, name, accent, category }) => ({ slug, name, accent, category, still: stillOf(slug) }));
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="en" className={archivo.variable}><body id="top"><a className="skip-link" href="#main">Skip to content</a><UniverseCanvas destinations={destinations}/><Header/><main id="main">{children}</main><Footer/><StarChart entries={chart}/><ScrollMotion/></body></html>;

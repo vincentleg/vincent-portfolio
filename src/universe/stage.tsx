@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { Out } from '@/components/out';
 import { ChartButton } from '@/components/star-chart';
+import { Helm } from './helm';
 import { destinationAt, flightControl, labelElements, setUniverse, steering, travel, useUniverse } from './store';
 
 export type StageProject = { slug: string; number: string; name: string; pitch: string; brief: string; role: string; distinctive: string; category: string; status: string; accent: string; world: string; still: string | null; destination: { href: string; label: string } | null };
@@ -52,7 +53,7 @@ export function Stage({ projects, children }: { projects: StageProject[]; childr
       <div className="arrival-actions"><Link className="enter" href={`/work/${project.slug}`}><span>Discover the project</span></Link>{project.destination && <Out href={project.destination.href} label={`of ${project.name}`}>{project.destination.label === 'View project' ? 'Live site' : 'GitHub'}</Out>}</div>
       <div className="arrival-nav"><button type="button" onClick={() => step(-1)} aria-label="Previous destination">←</button><span>{index + 1} of {projects.length}</span><button type="button" onClick={() => step(1)} aria-label="Next destination">→</button><ChartButton/><a href="#galaxy" className="quiet-link" onClick={follow('#galaxy')}>Back to galaxy</a></div>
     </article>}
-    {flying && <button type="button" className="skip-flight" onClick={() => flightControl.skip()}>Skip</button>}
+    {!flat && kind !== 'threshold' ? <Helm/> : flying && <button type="button" className="skip-flight" onClick={() => flightControl.skip()}>Skip</button>}
     <p className="sr-only" aria-live="polite">{flying ? '' : project ? `In orbit of ${project.name}` : kind === 'galaxy' ? `Galaxy: ${projects.length} destinations` : ''}</p>
   </section>;
 }
