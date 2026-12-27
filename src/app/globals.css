@@ -127,3 +127,4 @@ main{position:relative;z-index:1}.band{padding:clamp(76px,10vw,150px) var(--edge
 @media(max-height:500px){.helm{top:calc(var(--header) - 4px)}.stage[data-kind=galaxy][data-flying=false] .helm{display:none}}
 @media(prefers-reduced-motion:reduce){.comms,.helm-camera>div{animation:none}}
 .stage[data-kind=threshold][data-flying=true] .skip-flight{bottom:auto;top:calc(var(--header) + 6px)}
+@media(min-width:1600px) and (min-aspect-ratio:1/1) and (min-height:621px){.arrival{width:min(calc(var(--edge) + 490px),42vw)}}
