@@ -5,7 +5,7 @@ import { spoken } from './comms';
 // Everything heard aboard is synthesised here; there are no recordings. It exists only once the visitor has asked for sound.
 type Rig = { context: AudioContext; master: GainNode; room: GainNode; hum: GainNode; tone: BiquadFilterNode; rush: GainNode; sweep: BiquadFilterNode; oscillators: OscillatorNode[] };
 let current: SpeechSynthesisUtterance | null = null;
-let rig: Rig | null = null, unsubscribe = () => {}, last: Phase = 'idle', before: Phase = 'idle', lastPlace = '', names: Record<string, string> = {}, saying = 0, talking = false, waiting: string | null = null, asked = 0;
+let rig: Rig | null = null, unsubscribe = () => {}, last: Phase = 'idle', before: Phase = 'idle', lastPlace = '', lastBound: string | null = null, names: Record<string, string> = {}, saying = 0, talking = false, waiting: string | null = null, asked = 0;
 const levels: Record<Phase, { hum: number; tone: number; pitch: number; rush: number; sweep: number }> = {
   idle: { hum: .05, tone: 130, pitch: 41, rush: 0, sweep: 300 }, plot: { hum: .09, tone: 190, pitch: 44, rush: .004, sweep: 340 }, burn: { hum: .2, tone: 420, pitch: 58, rush: .035, sweep: 900 }, jump: { hum: .24, tone: 620, pitch: 74, rush: .09, sweep: 2400 }, cruise: { hum: .15, tone: 330, pitch: 66, rush: .05, sweep: 1300 }, slow: { hum: .13, tone: 260, pitch: 50, rush: .03, sweep: 520 }, approach: { hum: .08, tone: 180, pitch: 44, rush: .008, sweep: 320 }, arrived: { hum: .05, tone: 130, pitch: 41, rush: 0, sweep: 300 },
 };
@@ -38,11 +38,12 @@ function say(text: string) {
 const skipped = () => before !== 'approach';
 function follow() {
   const { phase, bound, sound, place, flying } = getUniverse(); if (!sound || !rig) return; const at = JSON.stringify(place);
-  if (phase !== last) { before = last; last = phase; settle(phase); if (phase === 'plot') chime([660, 990]); if (phase === 'burn') chime([440, 550, 660], 0, .03); if (phase === 'jump') { plunge(); chime([330, 495, 742.5, 1113.8], .1, .012, 2.4); } if (phase === 'approach') swell(chord(bound)); if (phase === 'arrived') chime([880, 1320], 0, .035, .9); if (phase === 'idle' || phase === 'plot' || (phase === 'arrived' && skipped())) hush(); const line = bound && spoken(phase, names[bound] ?? bound); if (line) say(line); }
+  // Without motion the ship goes from one arrival straight to the next, so the world counts as well as the phase.
+  if (phase !== last || (phase === 'arrived' && bound !== lastBound)) { before = last; lastBound = bound; last = phase; settle(phase); if (phase === 'plot') chime([660, 990]); if (phase === 'burn') chime([440, 550, 660], 0, .03); if (phase === 'jump') { plunge(); chime([330, 495, 742.5, 1113.8], .1, .012, 2.4); } if (phase === 'approach') swell(chord(bound)); if (phase === 'arrived') chime([880, 1320], 0, .035, .9); if (phase === 'idle' || phase === 'plot' || (phase === 'arrived' && skipped())) hush(); const line = bound && spoken(phase, names[bound] ?? bound); if (line) say(line); }
   else if (at !== lastPlace && !flying) chime([740], 0, .025, .25); lastPlace = at;
 }
 /** Called from a click, as browsers require. */
-export async function soundOn(all: Record<string, string>) { names = all; rig ??= build(); voices(); await rig.context.resume(); rig.master.gain.setTargetAtTime(.8, rig.context.currentTime, .5); last = 'idle'; lastPlace = JSON.stringify(getUniverse().place); settle(getUniverse().phase); unsubscribe(); unsubscribe = subscribeUniverse(follow); chime([523, 784]); }
+export async function soundOn(all: Record<string, string>) { names = all; rig ??= build(); voices(); await rig.context.resume(); rig.master.gain.setTargetAtTime(.8, rig.context.currentTime, .5); last = 'idle'; lastBound = null; lastPlace = JSON.stringify(getUniverse().place); settle(getUniverse().phase); unsubscribe(); unsubscribe = subscribeUniverse(follow); chime([523, 784]); }
 export function soundOff() { unsubscribe(); unsubscribe = () => {}; hush(); if (!rig) return; const { context, master } = rig; master.gain.setTargetAtTime(0, context.currentTime, .12); window.setTimeout(() => { if (!getUniverse().sound) void context.suspend(); }, 700); }
 /** A hidden tab is a silent tab. */
 export function soundPause(hidden: boolean) { if (!rig || !getUniverse().sound) return; if (hidden) { hush(); void rig.context.suspend(); } else void rig.context.resume(); }
