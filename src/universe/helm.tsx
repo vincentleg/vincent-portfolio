@@ -10,7 +10,7 @@ export const views: { value: View; label: string; note: string }[] = [
 export function chooseView(view: View) { try { localStorage.setItem(STORAGE, view); } catch {} setUniverse({ view }); }
 /** Sound starts from a click and never otherwise; the synthesiser is only downloaded then. */
 export async function toggleSound() {
-  const on = !getUniverse().sound; setUniverse({ sound: on }); try { const audio = await import('./audio'); if (on) await audio.soundOn(shipNames); else audio.soundOff(); } catch { setUniverse({ sound: false }); }
+  const on = !getUniverse().sound; setUniverse({ sound: on }); const asked = getUniverse(); try { const audio = await import('./audio'); if (on) await audio.soundOn(shipNames, asked); else audio.soundOff(); } catch { setUniverse({ sound: false }); }
 }
 /** Restores the chosen camera, and silences a hidden tab. */
 export function useHelm() {
