@@ -53,7 +53,10 @@ export class UniverseEngine {
   get identities() { return new Map(this.destinations.map(d => [d.slug, { identity: identityOf(d), seed: seedOf(d.slug) }])); }
 
   constructor(private canvas: HTMLCanvasElement, private destinations: Destination[], private tier: Tier, private automatic: boolean, private onLost: () => void) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }); this.renderer.info.autoReset = false; this.renderer.autoClear = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; this.renderer.shadowMap.autoUpdate = false; this.pmrem = new THREE.PMREMGenerator(this.renderer); const gl = this.renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'); this.software = /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }); this.renderer.info.autoReset = false; this.renderer.autoClear = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; this.renderer.shadowMap.autoUpdate = false; this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    // three keeps polling a material that was disposed while compiling, and throws; forget it instead.
+    const compile = this.renderer.compile.bind(this.renderer); this.renderer.compile = (...args) => { const pending = compile(...args); pending.forEach(m => m.addEventListener('dispose', () => pending.delete(m))); return pending; };
+    const gl = this.renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'); this.software = /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
     this.scene.add(this.camera, this.sun, this.sun.target); this.sun.position.copy(SUN).multiplyScalar(60); this.host = canvas.parentElement!;
     canvas.addEventListener('webglcontextlost', this.lost); this.observer = new ResizeObserver(() => this.resize()); this.observer.observe(this.host);
     this.build(); this.resize(); flightControl.skip = () => this.skip(); this.frameId = requestAnimationFrame(this.frame);
@@ -79,7 +82,7 @@ export class UniverseEngine {
   /** Fetches ship, bridge, pilot and rocks, then compiles them before anyone looks. */
   private async furnish(generation: number) {
     // Until this has finished, step() leaves these pieces out: drawing them unprepared would freeze the page.
-    const { ship, bridge, rocks } = this; if (slowNetwork()) while (this.place.kind !== 'ambient' && !this.ready && !this.disposed && generation === this.generation && performance.now() - this.startedAt < 9000) await new Promise(done => setTimeout(done, 120)); await Promise.all([ship.load(), bridge.load(), rocks.load()].map(p => p.catch(() => {}))); if (this.disposed || generation !== this.generation) { [ship.group, bridge.scene, rocks.group].forEach(disposeTree); return; }
+    const { ship, bridge, rocks } = this; if (slowNetwork()) while (location.pathname === '/' && !this.ready && !this.disposed && generation === this.generation && performance.now() - this.startedAt < 9000) await new Promise(done => setTimeout(done, 120)); await Promise.all([ship.load(), bridge.load(), rocks.load()].map(p => p.catch(() => {}))); if (this.disposed || generation !== this.generation) { [ship.group, bridge.scene, rocks.group].forEach(disposeTree); return; }
     ship.show(false); rocks.group.visible = false; await new Promise(done => setTimeout(done, 60)); if (this.disposed || generation !== this.generation) return;
     const pieces: [THREE.Object3D, THREE.Camera, THREE.Scene?][] = [[this.scene, this.camera], [bridge.scene, this.cabinCamera]];
     // The whole scene at once: compiling the ship by itself would count its lamps twice, and prepare programs nobody uses.

@@ -65,3 +65,9 @@ Never published: private application documents, addresses, phone numbers, salari
 ## Pausing a project
 
 Set `paused: true` on its entry in `src/lib/projects.ts`. It leaves the galaxy, the star chart, every list, previous and next links, its page (404) and the sitemap; counts and planet positions are recomputed. Its texts, media, planet and diagram stay in the code. Remove the line to restore it. Paused since December 27, 2026: Responsive Utility.
+
+## V14 (December 27, 2026)
+- Blueprints: public READMEs of ORQO, RED QUEEN, PLOT TWIST, ESCAPE ROOM, Steward and Intent Firewall; for CORE, AMIDONIA, Wines Horizon, Handshake, Notebook and Responsive Utility, the facts already reviewed in this file.
+- Field notes: attendance at NVIDIA GTC, CES, Google I/O and Dell Technologies World comes from Vincent's article of April 3, 2026; Apple Park from the article of April 15, 2026; hackathons from the project repositories. No edition or date is given for the conferences, because the article does not state them clearly.
+- Notebook from the Valley: the public feed holds 26 entries, one with placeholder text. The site no longer states a count.
+- Globee Awards, Climatebase, MBA: unchanged, based on Vincent's statements.
