@@ -156,7 +156,9 @@ export const airFragment = /* glsl */ `
 precision highp float; varying vec3 vWorld, vCentre; varying float vRadius; uniform vec3 uAir, uKey; uniform float uThick, uStrength, uShown;
 void main(){ vec3 ro = cameraPosition - vCentre, rd = normalize(vWorld - cameraPosition); float b = dot(ro, rd), body = vRadius; float h = sqrt(max(dot(ro, ro) - b * b, 0.)) / body, alt = max(h - 1., 0.) / uThick; vec3 n = normalize(ro - rd * b);
   float dens = exp(-alt * 6.2) * smoothstep(1., .55, alt) + exp(-alt * 22.) * .75; float s = dot(n, uKey), light = smoothstep(-.3, .5, s); float forward = pow(max(dot(rd, uKey), 0.), 10.) * 1.6 + 1.;
-  vec3 tint = mix(uAir * vec3(1.6, .62, .38), uAir, smoothstep(-.18, .3, s)); gl_FragColor = vec4(tint * dens * light * forward * uStrength * uShown, 1.); ${output} }`;
+  vec3 tint = mix(uAir * vec3(1.6, .62, .38), uAir, smoothstep(-.18, .3, s)); // A faint, cooler airglow floats above the bright layer, as it does over a real limb.
+  vec3 glow = mix(uAir, vec3(.62, .8, 1.), .45) * exp(-pow((alt - .3) * 9., 2.)) * .085 * smoothstep(-.55, .3, s);
+  gl_FragColor = vec4((tint * dens * light * forward + glow) * uStrength * uShown, 1.); ${output} }`;
 export const ringFragment = /* glsl */ `
 precision highp float; varying vec3 vWorld, vCentre; varying float vRadius; varying vec3 vLocal; uniform vec3 uA, uB, uKey; uniform float uInner, uOuter, uSeed, uOpacity, uShown, uGrain; ${noise}
 void main(){ float r = length(vLocal.xy), t = (r - uInner) / (uOuter - uInner); if(t < 0. || t > 1.) discard; float wide = fbm(vec3(t * 9., uSeed, 0.), 4), fine = fbm(vec3(t * 70., uSeed, 3.), 5), dust = mix(1., smoothstep(.42, .72, fbm(vec3(vLocal.xy * 26., uSeed), 5)) * 2.2, uGrain);

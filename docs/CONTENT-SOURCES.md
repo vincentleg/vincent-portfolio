@@ -7,7 +7,7 @@ Reviewed October 8, 2026. Project descriptions were checked against these primar
 - Steward: https://github.com/vincentleg/steward — README, real versus sandboxed behavior, signed approvals and AgentMail configuration.
 - Handshake: https://handshake-six-murex.vercel.app — public page reachable. Supplied screenshots support interface claims. No public repository supplied; no authenticated actions performed.
 - Supplied creative-strategy document: used for context, never as proof of production integrations. Its older visual direction is superseded by the user's cinematic brief.
-- Personal background: user-provided five years in sustainable AI infrastructure and current business-development role at INFODIP. No employer endorsement, awards, client outcomes or numerical impact claimed.
+- Personal background: user-provided five years in sustainable AI infrastructure and a business-development role for a French technology integrator. No employer endorsement, awards, client outcomes or numerical impact claimed.
 
 The product repositories' test suites were not run. “Reported working” and “documented implementation” deliberately distinguish source statements from independent runtime verification. No emails, provider writes, restaurant orders, real bookings or money movements were performed for this portfolio review.
 
@@ -37,6 +37,27 @@ Each case study has a Verification Ledger in `src/lib/projects.ts`; preserve the
 ## AMIDONIA (added December 26, 2026)
 
 - Read-only review of the private local repository and of the public site. The repository is private: the case study shows no GitHub link.
-- Vincent’s role is the design and development of the website. The universe, lore, rules and illustrations belong to Pierre-Marie.
+- Vincent’s role is the design and development of the website. The universe, lore, rules and illustrations belong to the game's author, who is deliberately not named.
 - Counts come from the build and the live pages: 181 pages per language, 10 places, 13 peoples, 13 elements, 52 creatures, 10 creator steps, 111 passing tests.
 - Limits kept visible: provisional map borders, English translation not yet approved by the author. Not claimed: audience, results or testimonials.
+
+## V12.1: stories and profile (added December 27, 2026)
+
+`src/lib/stories.ts` holds the editorial layer of each project, `src/lib/profile.ts` the biography, journey and recognition. Evidence rows remain in `src/lib/projects.ts`.
+
+| Statement | Basis |
+| --- | --- |
+| CES Innovation Awards 2027 judge | Name found on the official judges gallery (cta.secure-platform.com, round 82014) on December 27, 2026 |
+| Globee Awards 2026 judge | Vincent's statement. Not found on the 21 public judge pages checked. The "more than fifty entries" figure is therefore not published |
+| Climatebase Fellow, 2026 | Vincent's statement. Start date conflicts between documents, so only the year is shown |
+| Model United Nations, Paris, 2024 | Vincent's statement. Presented as a simulation |
+| US Representative and Business Developer for a French technology integrator, August 2025 to December 2026 | Vincent's statement. The company is deliberately not named |
+| Nearly five years in sustainable computing and immersion cooling: tank concepts, 2D and 3D visualization, marketing, partnerships | Vincent's statement; the start year comes from the résumé. Presented as contributions, not as lead engineering or invention |
+| MBA at MyDigitalSchool | Diploma seen. Its wording and date differ from the brief, so no date is shown |
+| About six years of experience, data-center work from 2021 | Vincent's statement and résumé. The employer is not named |
+| CORE: 11 missions, 19 findings, 12 gaps, 4 scenarios, 0 verified improvement | creationofrebornearth.com/progress.html, December 27, 2026 |
+| Wines Horizon: 13 estates, 5 regions, 79 wines | wineshorizon.com/en, December 27, 2026 |
+| ORQO, Steward, ESCAPE ROOM demos | Public addresses opened on December 27, 2026 |
+| Handshake | Public preview and supplied screenshots only; the repository holds a short README |
+
+Never published: private application documents, addresses, phone numbers, salaries, client or revenue figures.

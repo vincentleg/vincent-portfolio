@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { byDate, groups, projects } from '@/lib/projects';
+import { storyOf } from '@/lib/stories';
 import { ProjectVisual } from './project-visual';
 import { WorldStill } from './world-still';
 
@@ -24,7 +25,7 @@ export function WorkIndex() {
           <span className="work-tile-visual"><ProjectVisual project={p} sizes="(max-width: 700px) 90vw, (max-width: 1100px) 45vw, 30vw"/><WorldStill slug={p.slug} sizes="120px"/></span>
           <span className="work-tile-meta"><span>{p.category}</span><span>{p.date.slice(0, 4)}</span></span>
           <span className="work-tile-name">{p.name}</span>
-          <span className="work-tile-hook">{p.hook}</span>
+          <span className="work-tile-hook">{storyOf(p).pitch}</span>
           <span className="work-tile-status">{p.status}</span>
         </Link>
       </li>)}

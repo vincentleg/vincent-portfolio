@@ -1,3 +1,4 @@
+import { Out } from './out';
 import Link from 'next/link';
 import { articles, articleHref, featured, formatDate, notebookUrl } from '@/lib/notebook';
 
@@ -15,9 +16,9 @@ export function NotebookSection({ caseStudy = false }: { caseStudy?: boolean }) 
       <div className="notebook-copy" data-reveal>
         
         <h2 id="notebook-title">Notes from inside<br/><em>the ecosystem.</em></h2>
-        <p>An independent technology publication documenting Silicon Valley from the ground: the companies, people, conferences and infrastructure shaping artificial intelligence, written firsthand since moving from France to California.</p>
+        <p>An independent technology publication documenting Silicon Valley from the ground: the companies, people, conferences and infrastructure shaping artificial intelligence, written first-hand.</p>
         <blockquote>“Some of the most interesting insights rarely come from keynote slides. They come from conversations after a panel.”<cite>— These are my notes from the Valley</cite></blockquote>
-        <div className="notebook-actions">{!caseStudy && <Link className="quiet-link" href="/work/notebook-from-the-valley">Read the case study</Link>}<a className="quiet-link" href={notebookUrl} target="_blank" rel="noopener noreferrer">Visit the publication</a></div>
+        <div className="notebook-actions">{!caseStudy && <Link className="quiet-link" href="/work/notebook-from-the-valley">Read the case study</Link>}<Out href={notebookUrl}>Visit the publication</Out></div>
       </div>
       <div className="notebook-stage">
         <ol className="notebook-plane" aria-label="Selected articles from Notebook from the Valley">
@@ -26,7 +27,7 @@ export function NotebookSection({ caseStudy = false }: { caseStudy?: boolean }) 
               <span className="note-meta"><time dateTime={a.date}>{formatDate(a.date)}</time><span>{a.topic}</span></span>
               <span className="note-title">{a.title}</span>
               <span className="note-lede">{a.lede}</span>
-              <span className="note-read">READ ON THE NOTEBOOK <i aria-hidden="true">↗</i></span>
+              <span className="note-read">READ ON THE NOTEBOOK <i aria-hidden="true">↗</i></span><span className="sr-only"> (opens in a new tab)</span>
             </a>
           </li>)}
         </ol>
@@ -39,6 +40,6 @@ export function NotebookSection({ caseStudy = false }: { caseStudy?: boolean }) 
 export function Archive() {
   return <section id="archive" className="notebook-archive band" aria-labelledby="archive-title">
     <div className="band-head"><h2 id="archive-title">{articles.length} essays</h2><p>Titles and dates as published on<br/>notebookfromthevalley.com.<br/>Retrieved October 8, 2026.</p></div>
-    <ol className="archive-list">{articles.map(a => <li key={a.slug}><a href={articleHref(a)} target="_blank" rel="noopener noreferrer"><time dateTime={a.date}>{formatDate(a.date)}</time><span className="archive-topic">{a.topic}</span><span className="archive-title">{a.title}</span><i aria-hidden="true">↗</i></a></li>)}</ol>
+    <ol className="archive-list">{articles.map(a => <li key={a.slug}><a href={articleHref(a)} target="_blank" rel="noopener noreferrer"><time dateTime={a.date}>{formatDate(a.date)}</time><span className="archive-topic">{a.topic}</span><span className="archive-title">{a.title}<span className="sr-only"> (opens in a new tab)</span></span><i aria-hidden="true">↗</i></a></li>)}</ol>
   </section>;
 }

@@ -21,4 +21,4 @@ No email or LinkedIn link is published: no public contact source was verified. A
 
 ## AMIDONIA (added December 26, 2026)
 
-Six unedited viewport captures of the public English site `https://amidonia-site.vercel.app/en/` (1440 × 900 at 1.25×, WebP quality 84): home, nations, magic, pantheon, creator and peoples. The creator capture uses a throwaway character (Karéon, Scholar) with no personal data. Illustrations appear only as shown on the public site and are credited to Pierre-Marie. No original artwork, rulebook, private document or repository file was copied.
+Six unedited viewport captures of the public English site `https://amidonia-site.vercel.app/en/` (1440 × 900 at 1.25×, WebP quality 84): home, nations, magic, pantheon, creator and peoples. The creator capture uses a throwaway character (Karéon, Scholar) with no personal data. Illustrations appear only as shown on the public site and are credited to the game's author. No original artwork, rulebook, private document or repository file was copied.

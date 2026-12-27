@@ -12,8 +12,7 @@ export type Project = {
   /** Meaningful connections only; rendered as constellation edges (symmetric). */
   related?: Relation[];
   hook: string; summary: string;
-  fullName?: string; year?: number; flagship?: boolean; longDescription?: string; sourceReview?: string;
-  presentation?: { title: string; text: string }[];
+  fullName?: string; year?: number; flagship?: boolean; sourceReview?: string;
   layers?: { title: string; text: string }[];
   /** Optional authentic visual. Without one, the project's signature diagram is shown. */
   image?: string; imageAlt?: string; caption?: string;
@@ -23,8 +22,6 @@ export type Project = {
   flow: { title: string; text: string }[];
   ledger: { capability: string; status: string; evidence: string; href?: string }[];
   kind?: 'build' | 'media';
-  /** Optional copy overrides for case-study headings that assume a software build. */
-  copy?: { problemTitle: [string, string]; approachLabel: string; approachTitle: [string, string]; methodTitle: string; stackLabel: string; workflowTitle: string; nextTitle: [string, string] };
 };
 export type NumberedProject = Project & { number: string };
 const github = 'https://github.com/vincentleg';
@@ -32,11 +29,10 @@ const entries: Project[] = [
   {
     slug: 'core', name: 'CORE', fullName: 'Creation Of Reborn Earth', year: 2026, flagship: true,
     group: 'AI products & agents', date: '2026-10', featured: true,
-    category: 'AI Civilization / Collective Intelligence / Scientific Simulation',
-    status: 'Active flagship project / evolving prototype', accent: '#6bd5ed', sourceReview: 'October 17, 2026',
+    category: 'Human-AI collective intelligence',
+    status: 'Public prototype · in active development', accent: '#6bd5ed', sourceReview: 'December 27, 2026',
     hook: 'A parallel Earth. A civilization of intelligence. A future we build together.',
     summary: "CORE is a long-term project to build a parallel Earth where AI agents and humans collaborate to investigate humanity's challenges, test possible solutions and turn collective intelligence into evidence-based progress.",
-    longDescription: 'Creation Of Reborn Earth (CORE) explores a new model of collective intelligence: an interactive virtual world connecting cities, specialized AI agents, human contributors, scientific investigations and simulations. Its evolving prototype demonstrates agent coordination, evidence-linked urban investigations and bounded scientific experiments. Its larger ambition is to make solving real-world problems a transparent, collaborative and continuously improving process.',
     image: '/media/core-home.webp', imageAlt: 'Authentic CORE website: Creation Of Reborn Earth branding, interactive Earth centered on the Americas, cinematic blue interface and local prototype disclosure.',
     caption: 'Authentic live-site capture · creationofrebornearth.com · October 17, 2026. The public experience is a prototype; recorded agent activity and simulations do not demonstrate real-world impact.',
     gallery: [], links: [{ label: 'Explore CORE', href: 'https://creationofrebornearth.com', kind: 'demo' }, { label: 'Read the manifesto', href: 'https://creationofrebornearth.com/manifesto.html', kind: 'publication' }],
@@ -45,14 +41,6 @@ const entries: Project[] = [
     decision: 'Connect an explorable parallel Earth to a transparent process of investigation, simulation, criticism and human review. The world gives context; the evidence and decision process connect an idea to a possible real-world outcome.',
     approach: 'The prototype includes a 3D Earth, San Francisco navigation, virtual agent profiles and recorded activities, evidence-linked investigations in San Francisco and New York, deterministic decision gateways, bounded scientific laboratory experiments and recorded decision dossiers. Public agent activities replay recordings; some local workflows use model-assisted agents. Independent validation and human authorization remain necessary before real infrastructure changes.',
     next: 'Build toward an accessible, participatory planetary civilization of collective intelligence. Future work includes expert and community participation, transparent contribution histories, carefully reviewed proposals and independently measured outcomes. Calibration, public participation services and real-world validation remain open work; CORE Genesis remains a future organizational concept.',
-    presentation: [
-      { title: 'Vision', text: 'Build a parallel Earth where human and artificial intelligence collaborate to address real-world challenges. This is my most ambitious, long-term entrepreneurial project: a participatory civilization of collective intelligence, developed through an evolving prototype.' },
-      { title: 'The World', text: 'An explorable virtual environment connects cities, problems, agents and evidence. The prototype offers an interactive 3D Earth, San Francisco navigation and investigation workflows for San Francisco and New York. Planetary-scale participation and scientific coverage remain long-term ambitions.' },
-      { title: 'The Civilization', text: 'Specialized agents, human contributors and expert review are intended to work toward shared goals. Today, virtual agent profiles and recorded activities make bounded investigations inspectable. Public agents replay recorded runs; some local workflows use model assistance. Public participation by individuals, experts and communities is future work.' },
-      { title: 'The Intelligence', text: 'Evidence, scientific investigations, simulation, adversarial criticism and transparent decision processes form the shared intelligence vision. Current workflows link evidence to proposals, preserve dissent and use deterministic verification gateways. Laboratory experiments are bounded; synthetic and historical inputs carry explicit limits.' },
-      { title: 'From Simulation to Reality', text: 'Proposals are evaluated and reviewed before any authorized real-world action. Simulations do not establish proven real-world impact. Real infrastructure changes require independent validation and human authorization; CORE does not execute them. Measured impact remains a future objective where it has not been demonstrated.' },
-      { title: 'The Long-Term Ambition', text: 'An accessible, participatory planetary intelligence where people can contribute ideas and help shape humanity’s future. Transparent contribution histories and carefully reviewed proposals would connect collective effort to measurable progress. This is the wider mission, beyond today’s prototype.' },
-    ],
     layers: [
       { title: 'CORE World / Civilization', text: 'Wider vision: an explorable virtual Earth with cities, agents, missions, problems and human participation. The prototype demonstrates selected city and agent experiences; a global participatory civilization remains an ambition.' },
       { title: 'CORE Intelligence / Knowledge', text: 'Wider vision: shared intelligence organizing evidence, investigations, agent collaboration, provenance and reviewed knowledge. Current bounded investigations and verification gateways provide an early foundation.' },
@@ -68,12 +56,11 @@ const entries: Project[] = [
       { capability: 'Participation, Business and Genesis', status: 'Long-term vision', evidence: 'Public participation, professional organizational workflows and Genesis are wider ambitions. The local synthetic contribution foundation does not establish public accounts, community adoption or a deployed autonomous company.', href: 'https://creationofrebornearth.com/plans.html' },
       { capability: 'Source code', status: 'Private repository', evidence: 'The code is not publicly available. The linked pages of the public site document the prototype and its limits.' },
     ],
-    copy: { problemTitle: ['A shared world.', 'A shared challenge.'], approachLabel: 'THE FOUNDING VISION', approachTitle: ['Collective intelligence.', 'Accountable progress.'], methodTitle: 'The current prototype', stackLabel: 'PROTOTYPE FOUNDATIONS', workflowTitle: 'A parallel Earth. A shared future.', nextTitle: ['A planetary ambition.', 'Built together.'] },
   },
   {
     slug: 'responsive-utility', name: 'Responsive Utility',
     group: 'Web & commerce', date: '2026-12', featured: true,
-    category: 'Professional Web Development', status: 'Live site · professional project', accent: '#97d9c3', sourceReview: 'December 26, 2026',
+    category: 'Energy & deeptech web experience', status: 'Live site · professional project', accent: '#97d9c3', sourceReview: 'December 26, 2026',
     hook: 'Predict. Simulate. Protect.',
     summary: 'Designed and developed an immersive bilingual corporate website for Responsive Utility, a French deeptech company specializing in predictive AI, energy digital twins and critical infrastructure resilience, ahead of CES 2027 in Las Vegas.',
     image: '/media/responsive-utility-home.webp', imageAlt: 'Authentic Responsive Utility English homepage: the headline “Predict. Simulate. Protect.” beside an interactive 3D energy model with a hospital, housing, public buildings, an industrial site and renewable generation.',
@@ -92,17 +79,16 @@ const entries: Project[] = [
       { capability: 'Dedicated CES 2027 microsite', status: 'Live', evidence: 'Separate navigation and visual identity, opened and checked on December 26, 2026.', href: 'https://responsive-utility-website.vercel.app/ces/' },
       { capability: 'Source code', status: 'Public repository', evidence: 'Astro, TypeScript and Three.js sources, with documentation of content sources and tests.', href: 'https://github.com/vincentleg/responsive-utility-website' },
       { capability: 'Responsive Utility’s own technology', status: 'Outside this project', evidence: 'This project covers the website and its educational visuals. The company’s predictive models and scientific results are its own and were not evaluated here.' }
-    ],
-    copy: { problemTitle: ['Complex science.', 'One clear story.'], approachLabel: 'THE DESIGN DECISION', approachTitle: ['Show the system.', 'Then explain it.'], methodTitle: 'Design and development', stackLabel: 'TECHNOLOGIES', workflowTitle: 'From first look to conversation.', nextTitle: ['Next stop:', 'Las Vegas.'] }
+    ]
   },
   {
     slug: 'amidonia', name: 'AMIDONIA',
     group: 'Web & commerce', date: '2026-12', featured: true,
-    category: 'Immersive Web Experience / Interactive Platform', status: 'Live site · non-commercial', accent: '#e3c27a', sourceReview: 'December 26, 2026',
+    category: 'Fantasy RPG web experience', status: 'Live site · non-commercial', accent: '#e3c27a', sourceReview: 'December 26, 2026',
     hook: 'A living world, turned into an interface.',
-    summary: 'Designed and developed an immersive bilingual platform for Amidonia, a fantasy tabletop role-playing game created by Pierre-Marie. A dense rulebook becomes a world to explore: an interactive map, a magic observatory, a divine genealogy and a rules-aware character creator.',
+    summary: 'Designed and developed an immersive bilingual platform for Amidonia, an original fantasy tabletop role-playing game. A dense rulebook becomes a world to explore: an interactive map, a magic observatory, a divine genealogy and a rules-aware character creator.',
     image: '/media/amidonia-home.webp', imageAlt: 'Authentic Amidonia English homepage: the golden Amidonia title over an illustrated fantasy city with airships, waterfalls and domed towers, with buttons to create a character or explore the universe.',
-    caption: 'Live-site English homepage, captured after full load · Vercel · December 26, 2026. Universe and illustrations: Pierre-Marie.',
+    caption: 'Live-site English homepage, captured after full load · Vercel · December 26, 2026. Universe and illustrations by the game’s author.',
     gallery: [
       { src: '/media/amidonia-nations.webp', alt: 'Interactive map of Amidonia with the nation of Arcadia highlighted among ten labeled places.', caption: 'The map of nations. Hovering over a place outlines it; a click opens its story. The site labels the borders as provisional.' },
       { src: '/media/amidonia-magic.webp', alt: 'The Flux observatory with the Shadow element selected and its composition lit through Nature, Ice, Water, Earth and Wind.', caption: 'The Flux observatory. Choosing one of thirteen elements lights up everything it is made of.' },
@@ -112,18 +98,10 @@ const entries: Project[] = [
     ],
     links: [{ label: 'View the site', href: 'https://amidonia-site.vercel.app', kind: 'demo' }, { label: 'English version', href: 'https://amidonia-site.vercel.app/en/', kind: 'demo' }],
     stack: ['Astro', 'React', 'TypeScript', 'Interactive SVG', 'CSS', 'Vercel'],
-    presentation: [
-      { title: 'My role', text: 'UX/UI design, content architecture, front-end development, interactive visualizations, the character engine and deployment. The universe, lore, game rules and illustrations belong to Pierre-Marie.' },
-      { title: 'A world to navigate', text: 'An interactive SVG map leads to ten illustrated places. History unfolds as a horizontal timeline, and peoples, trades, brotherhoods and a bestiary of 52 creatures are linked to one another.' },
-      { title: 'Systems made visible', text: 'The Flux observatory reveals how thirteen magical elements combine. The pantheon is a genealogy that can be searched, zoomed and explored by keyboard.' },
-      { title: 'A character engine', text: 'Ten guided steps, from level 0 to 20. The engine checks each choice, cites the rulebook page and never silently erases a decision. The sheet updates live, then prints or exports.' },
-      { title: 'Rules at the table', text: 'A light Table mode favors quick reading during play. The searchable web rulebook and its downloadable PDF are built from the same structured content.' },
-      { title: 'Two languages, any screen', text: 'Every page exists in French and English, and the build stops if a translation is missing. Layouts and touch interactions adapt from desktop to phone.' }
-    ],
     problem: 'Amidonia’s universe lives in a long, dense players’ book: nations, gods, peoples, magic and closely connected rules. Newcomers need a way in, while players at the table need one precise answer without losing the thread.',
     decision: 'Give each kind of knowledge the form that explains it best. Geography becomes a map, magic becomes a constellation, lineage becomes a tree and character rules become a guided tool, all within one visual language.',
     approach: 'Astro generates static pages from typed, structured content that keeps its rulebook page references. React is reserved for the character creator, whose rules engine is a set of pure TypeScript functions kept separate from the interface. The map, observatory and genealogy use SVG and light scripts, with keyboard access and reduced-motion support.',
-    next: 'Refine the provisional map borders and the English translation with Pierre-Marie, whose French text remains the reference, before the site opens to search engines.',
+    next: 'Refine the provisional map borders and the English translation with the game’s author, whose French text remains the reference, before the site opens to search engines.',
     flow: [{ title: 'Discover', text: 'Enter through the illustrated cover and choose a chapter.' }, { title: 'Explore', text: 'Travel through nations, gods, elements and creatures.' }, { title: 'Create', text: 'Build a character with guidance from the rules engine.' }, { title: 'Play', text: 'Switch to Table mode, print the sheet and look up a rule.' }],
     ledger: [
       { capability: 'Bilingual FR/EN website', status: 'Live', evidence: '181 pages generated in each language. The site states that the English translation has not yet been approved by the author.', href: 'https://amidonia-site.vercel.app/en/' },
@@ -132,13 +110,12 @@ const entries: Project[] = [
       { capability: 'Character creator', status: 'Live', evidence: 'Race and trade choices updated the sheet during review. Characters stay in the visitor’s browser.', href: 'https://amidonia-site.vercel.app/en/creer' },
       { capability: 'Automated checks', status: 'Passing', evidence: '111 tests cover areas such as the rules engine, content fidelity, navigation and translations. All passed locally on December 26, 2026.' },
       { capability: 'Source code', status: 'Private repository', evidence: 'Reviewed locally for this case study. The code is not publicly available.' },
-      { capability: 'Universe, rules and illustrations', status: 'Outside my authorship', evidence: 'Created or supplied by Pierre-Marie. This case study covers the design and development of the website.' }
-    ],
-    copy: { problemTitle: ['A vast world.', 'One way in.'], approachLabel: 'THE DESIGN DECISION', approachTitle: ['Don’t just tell it.', 'Let people explore it.'], methodTitle: 'Design and development', stackLabel: 'TECHNOLOGIES', workflowTitle: 'From lore to play.', nextTitle: ['The next chapter,', 'with its author.'] }
+      { capability: 'Universe, rules and illustrations', status: 'Outside my authorship', evidence: 'Created or supplied by the game’s author. This case study covers the design and development of the website.' }
+    ]
   },
   {
     slug: 'red-queen', name: 'RED QUEEN', group: 'AI products & agents', date: '2026-10', featured: true, related: [{ slug: 'escape-room', reason: 'Recovery that has to prove itself' }],
-    category: 'AI Agents / Harness Engineering', status: 'Live demo · hackathon prototype', accent: '#d65468',
+    category: 'AI agent reliability', sourceReview: 'December 27, 2026', status: 'Live demo · hackathon prototype', accent: '#d65468',
     hook: 'Every fix must survive its own attack.',
     summary: 'A counterexample-guided evolution chamber for AI-agent recovery policies. It tests candidate strategies against simulated payment failures, exposes counterexamples, and promotes only policies that pass bounded verification.',
     image: '/media/red-queen-home.webp', imageAlt: 'Authentic RED QUEEN homepage with the headline “The Evolution Chamber”, the tagline “Every fix must survive its own attack.” and a crimson recovery-genome helix.',
@@ -160,7 +137,7 @@ const entries: Project[] = [
   },
   {
     slug: 'plot-twist', name: 'PLOT TWIST', group: 'AI products & agents', date: '2026-10', featured: true, related: [{ slug: 'intent-firewall', reason: 'The model proposes; code authorizes' }],
-    category: 'AI Trust / Decision Intelligence', status: 'Live demo · hackathon prototype', accent: '#3fd0c0',
+    category: 'AI trust & decisions', status: 'Live demo · hackathon prototype', accent: '#3fd0c0',
     hook: 'AI answers need evidence before they become decisions.',
     summary: 'An evidence-aware AI decision workspace. It turns trust-analysis reports into an interactive 3D environment where an agent maps claims, evidence, risks, and permitted actions. A server-side gateway decides whether the final document can be approved or must remain a qualified draft.',
     image: '/media/plot-twist-home.webp', imageAlt: 'Authentic PLOT TWIST interface showing the 3D Trame environment, the Scout agent on standby, permit states, and the closed final-document gateway.',
@@ -182,27 +159,32 @@ const entries: Project[] = [
   },
   {
     slug: 'escape-room', name: 'ESCAPE ROOM', group: 'AI products & agents', date: '2026-10', featured: true,
-    category: 'AI Security / Cyberdefense', status: 'Hackathon prototype', accent: '#8de9ff',
+    category: 'AI security & cyberdefense', status: 'Live replay · hackathon prototype', accent: '#8de9ff',
     hook: 'Before an AI agent escapes, prove you can contain it.',
     summary: 'An interactive cyberdefense experience exploring AI-agent containment, security boundaries, and evidence-based incident response. Built during a San Francisco hackathon.',
     image: '/media/escape-room-home.webp', imageAlt: 'Authentic ESCAPE ROOM homepage with orange highlights and the headline “Before an AI agent escapes, prove you can contain it.”',
     caption: 'Original project screenshot · Cyberdefense Hackathon, AWS Loft, San Francisco · October 8, 2026.',
-    gallery: [], links: [{ label: 'Open live demo', href: 'https://escape-room-xi-jade.vercel.app/', kind: 'demo' }], stack: ['AI-agent containment', 'Security boundaries', 'Evidence', 'Human oversight'],
-    problem: 'Before trusting an AI agent to act, how can we investigate whether it stays within its security boundaries and respond when those boundaries fail?',
-    decision: 'Make containment, evidence, and human oversight the focus of an interactive security scenario.',
-    approach: 'Built as a hackathon prototype at the AWS Loft in San Francisco on October 8, 2026. The experience challenges participants to investigate and respond to an AI-agent security scenario, with containment and evidence at the center.',
-    next: 'This is an exploratory hackathon prototype, not a commercial production security platform.',
-    flow: [{ title: 'Investigate', text: 'Explore the AI-agent security scenario.' }, { title: 'Contain', text: 'Consider the security boundaries and human oversight needed to respond.' }, { title: 'Examine evidence', text: 'Ask what evidence supports the containment outcome.' }],
-    ledger: [{ capability: 'Interactive cyberdefense experience', status: 'Hackathon prototype', evidence: 'Built by Vincent at the Cyberdefense Hackathon on October 8, 2026, at the AWS Loft in San Francisco.' }, { capability: 'Homepage and containment scenario', status: 'Original screenshot', evidence: 'The supplied capture shows the project homepage and containment chamber. No production security guarantees are claimed.' }]
+    gallery: [], links: [{ label: 'Open live demo', href: 'https://escape-room-xi-jade.vercel.app/', kind: 'demo' }, { label: 'Explore the repository', href: `${github}/escape-room`, kind: 'repo' }], stack: ['Python', 'Docker', 'Deterministic state machine', 'Semgrep', 'JavaScript'],
+    problem: 'An AI agent’s permissions can change without anyone noticing: a configuration drifts, a container gains a network route, a file becomes readable. Seeing the change is one thing. Knowing whether the boundary really failed, and whether the repair really worked, is another.',
+    decision: 'Treat recovery as a claim that needs proof. The same probes run before the crisis, during the breach and after the repair, and the gate stays closed whenever the evidence is incomplete.',
+    approach: 'The engine is written in Python with its standard library and runs an agent in disposable Docker containers. A state machine moves from monitoring to detection, remediation, verification and recovery. Decisions are deterministic and no language model can execute a command. An optional Semgrep rule checks that the faulty configuration cannot return. The website is a static replay of recorded runs, and it says that nothing executes live.',
+    next: 'The next step would be to widen the range of boundaries under test, beyond network access and a single protected file, and to connect the drill to agents used in real work.',
+    flow: [{ title: 'Secure', text: 'Confirm that the agent can reach neither the network nor the protected file.' }, { title: 'Drift', text: 'Change the configuration, detect the difference and confirm the breach with real probes.' }, { title: 'Contain', text: 'Restore the approved configuration, using one action from a fixed list.' }, { title: 'Prove', text: 'Run the original probes again and close the incident only if both are denied.' }],
+    ledger: [
+      { capability: 'Containment and recovery runs', status: 'Recorded evidence', evidence: 'Two published local Docker runs report containment PASS, Semgrep PASS and cleanup complete.', href: 'https://escape-room-xi-jade.vercel.app/' },
+      { capability: 'Public website', status: 'Live · replay only', evidence: 'The site labels its drill as recorded verification, not live execution, and has no access to a runtime.', href: 'https://escape-room-xi-jade.vercel.app/' },
+      { capability: 'Source code', status: 'Public repository', evidence: 'The engine, its tests and the static replay can be read on GitHub.', href: `${github}/escape-room` },
+      { capability: 'Production security', status: 'Not claimed', evidence: 'The secret is synthetic and the scope is two controls. This is a hackathon prototype from October 2026.' }
+    ]
   },
   {
-    slug: 'orqo', name: 'ORQO', group: 'AI products & agents', date: '2026-10', featured: true, related: [{ slug: 'handshake', reason: 'Turning a conversation into a concrete next step' }, { slug: 'notebook-from-the-valley', reason: 'Researching companies across the ecosystem' }], category: 'Business intelligence', status: 'In development', accent: '#dba887',
+    slug: 'orqo', name: 'ORQO', group: 'AI products & agents', date: '2026-10', featured: true, related: [{ slug: 'handshake', reason: 'Turning a conversation into a concrete next step' }, { slug: 'notebook-from-the-valley', reason: 'Researching companies across the ecosystem' }], category: 'Business development intelligence', sourceReview: 'December 27, 2026', status: 'Online · in development', accent: '#dba887',
     hook: 'You meet the person. ORQO finds the business.',
     summary: 'A business-development system that researches companies, tests opportunities from both sides, and keeps evidence at the center of the conversation.',
     image: '/media/orqo-homepage.webp', imageAlt: 'Authentic ORQO homepage showing the work prompt, suggested actions and opportunities in French.',
     caption: 'ORQO homepage · Original product screenshot.',
-    gallery: [], links: [{ label: 'Explore the repository', href: `${github}/ORQO`, kind: 'repo' }],
-    stack: ['Next.js', 'TypeScript', 'Supabase', 'Deterministic engine'],
+    gallery: [], links: [{ label: 'Open ORQO', href: 'https://orqo-jet.vercel.app', kind: 'demo' }, { label: 'Explore the repository', href: `${github}/ORQO`, kind: 'repo' }],
+    stack: ['Next.js', 'TypeScript', 'PostgreSQL', 'Bun', 'Deterministic engine'],
     problem: 'A promising conversation often ends with a contact record and no concrete next step. Understanding whether two companies can actually work together takes research, commercial context, and a clear view of what each side needs.',
     decision: 'Evaluate both sides of a relationship. ORQO tests concrete business structures and gives a critic the job of rejecting weak opportunities. A surviving idea carries evidence, assumptions, unknowns, risks, and a next step. Private consent comes before a shared business match.',
     approach: 'The documented architecture separates a pure TypeScript domain engine from the Next.js interface and server integrations. Research, bilateral reasoning, structure discovery, critic checks, orchestration, and re-evaluation are distinct stages. The account-free demo uses fictional companies and deterministic scenarios; the workspace product adds accounts, research, and agent infrastructure.',
@@ -217,7 +199,7 @@ const entries: Project[] = [
     ]
   },
   {
-    slug: 'intent-firewall', name: 'Intent Firewall', group: 'AI products & agents', date: '2026-10', featured: true, related: [{ slug: 'steward', reason: 'Policy stays authoritative over the model' }], category: 'Agent guardrails', status: 'Live demo · prototype', accent: '#b4cda3',
+    slug: 'intent-firewall', name: 'Intent Firewall', group: 'AI products & agents', date: '2026-10', featured: true, related: [{ slug: 'steward', reason: 'Policy stays authoritative over the model' }], category: 'Agent guardrails', sourceReview: 'December 27, 2026', status: 'Live demo · prototype', accent: '#b4cda3',
     hook: 'Same change. Different intent.',
     summary: 'A decision layer for agentic commerce: adapt a harmless order change, ask when intent is at risk, or hold when evidence is missing.',
     image: '/media/intent-overview.webp', imageAlt: 'Intent Firewall demo with a client meeting lunch order and merchant fulfillment workflow.', caption: 'Live-demo interface · Order facts are simulated; the project uses live model decisions when its provider is configured.',
@@ -245,8 +227,8 @@ const entries: Project[] = [
     links: [{ label: 'Open product preview', href: 'https://handshake-six-murex.vercel.app', kind: 'demo' }], stack: ['Web prototype', 'Consent workflow', 'Outcome receipts'],
     problem: '“I’ll send the deck.” “Let me introduce you.” A useful conversation creates obligations that disappear into notes and inboxes. A reminder can tell you to act, but it cannot tell you whether the promise has actually been kept.',
     decision: 'Organize work by who has the next move: you, the agent, the other person, or time. Make permission explicit before an action. Preserve the distinction between sending a request and verifying the intended outcome.',
-    approach: 'The supplied interface shows encounter capture, open-loop ownership, action authorization, and evidence-oriented status messages. One screenshot explicitly reports that a meeting outcome was not verified. The public landing page was reachable during review, but no provider writes or private account flows were exercised, and no public source repository was supplied.',
-    next: 'Further verification needs a repeatable demonstration of the consent-to-introduction flow and external provider receipts. Calendar completion should remain a partial capability until the resulting event can be verified.',
+    approach: 'The prototype focuses on the interface and the life of a promise. An encounter is captured, its open loops are assigned to an owner, an authorization step precedes any action, and status messages separate what was attempted from what was verified. The public preview runs with a demonstration conversation and keeps external actions disabled.',
+    next: 'Further verification needs a repeatable demonstration of the consent-to-introduction flow and external provider receipts. A meeting should count as scheduled only once the resulting event can be verified.',
     flow: [{ title: 'Capture', text: 'Record the promise made in a conversation and the outcome it implies.' }, { title: 'Assign', text: 'Identify who has the next move: you, Handshake, them, or time.' }, { title: 'Authorize', text: 'Ask for permission before acting on a person’s behalf.' }, { title: 'Verify', text: 'Keep an action open until there is evidence that the promised outcome happened.' }],
     ledger: [
       { capability: 'Capture and open-loop ownership UI', status: 'Observed', evidence: 'Supplied product screenshots show encounter input and four ownership columns.', href: 'https://handshake-six-murex.vercel.app' },
@@ -256,12 +238,12 @@ const entries: Project[] = [
     ]
   },
   {
-    slug: 'steward', name: 'Steward', group: 'AI products & agents', date: '2026-10', featured: true, category: 'Personal autonomy', status: 'Sandbox prototype', accent: '#86aee0',
+    slug: 'steward', name: 'Steward', group: 'AI products & agents', date: '2026-10', featured: true, category: 'Personal autonomy', status: 'Live demo · synthetic world', accent: '#86aee0',
     hook: 'When plans break, protect what matters.',
     summary: 'A personal outcome-recovery prototype that compares alternatives, requests human approval, and checks whether the intended result was restored.',
     image: '/media/steward-world.webp', imageAlt: 'Steward synthetic-world interface showing decisions, resources and commitments.', caption: 'Synthetic world · Travel, money and commitments shown here are seeded scenario data.',
     gallery: [{ src: '/media/steward-connections.webp', alt: 'Steward connection center explicitly labels integrations as planned and unavailable.', caption: 'Connection center · A preview of planned capabilities. No public integrations are available through this screen.' }],
-    links: [{ label: 'Explore the repository', href: `${github}/steward`, kind: 'repo' }], stack: ['Node.js', 'JavaScript', 'Signed approvals', 'AgentMail adapter'],
+    links: [{ label: 'Open live demo', href: 'https://steward-public.onrender.com', kind: 'demo' }, { label: 'Explore the repository', href: `${github}/steward`, kind: 'repo' }], stack: ['Node.js', 'JavaScript', 'Signed approvals', 'AgentMail adapter'],
     problem: 'A cancelled flight is more than a travel task. It threatens a meeting, a budget, and future plans. Choosing another flight without understanding those constraints can fix the itinerary while damaging the actual outcome.',
     decision: 'Model the outcome first, compare possible futures, and compress the tradeoffs into one human decision. After approval, allow only scoped tools and verify the result through receipts. Keep the agent’s reasoning separate from its authority to act.',
     approach: 'The repository documents an event-driven workflow with persistent runs, signed approval links, an authority policy, and allowlisted sandbox tools. AgentMail provides the configured email path; a local approval path works without it. Airline inventory, bookings, money movement, calendar actions, and counterparty negotiation remain sandboxed.',
@@ -277,7 +259,7 @@ const entries: Project[] = [
   {
     slug: 'notebook-from-the-valley', name: 'Notebook from the Valley', group: 'Media & writing', date: '2026-01', featured: true, category: 'Independent media & writing', status: 'Live publication', accent: '#e6cf9a', kind: 'media',
     hook: 'What sits underneath the announcements.',
-    summary: 'An independent technology publication documenting the Silicon Valley ecosystem: AI, infrastructure, companies, startups, conferences, and firsthand experience of living and working in California.',
+    summary: 'An independent technology publication documenting the Silicon Valley ecosystem: AI, infrastructure, companies, conferences and a first-hand year in California.',
     image: '/media/notebook-home.webp', imageAlt: 'Notebook from the Valley homepage with the founding article “These are my notes from the Valley.”',
     caption: 'Publication homepage · Unedited capture of notebookfromthevalley.com, October 8, 2026.',
     gallery: [{ src: '/media/notebook-essay.webp', alt: 'The founding essay of Notebook from the Valley, “These are my notes from the Valley.”', caption: 'Founding essay · The publication’s statement of purpose, written by Vincent Leguide.' }],
@@ -285,8 +267,8 @@ const entries: Project[] = [
     stack: ['Long-form essays', 'Event coverage', 'Company & people profiles', 'WordPress'],
     problem: 'Technology coverage tends to focus on products, valuations, funding announcements, and personalities. Much of what is shaping the transformation — the infrastructure, the institutions, the conversations after a panel — remains difficult to see from outside Silicon Valley.',
     decision: 'Write from inside the ecosystem, in the first person. Treat conferences, company visits, university talks, and community events as primary sources, and connect them back to the physical constraints behind computing: energy, hardware, and infrastructure.',
-    approach: 'Since moving from France to California in 2025, Vincent has published long-form essays that move between company profiles (NVIDIA, Y Combinator, Andreessen Horowitz), people (Fei-Fei Li, Sam Altman), firsthand reporting (Apple Park, Waymo, Garry’s List), and analysis of AI infrastructure, energy, and physical AI. The writing draws on five years in sustainable AI infrastructure.',
-    next: 'The notebook continues as an ongoing record of the ecosystem. Readership figures, distribution partners, and editorial credentials are not presented here because they have not been independently verified for this portfolio.',
+    approach: 'The publication brings together long-form essays that move between company profiles (NVIDIA, Y Combinator, Andreessen Horowitz), people (Fei-Fei Li, Sam Altman), firsthand reporting (Apple Park, Waymo, Garry’s List), and analysis of AI infrastructure, energy, and physical AI. Each article starts from something seen, heard or tested, then looks for the wider mechanism behind it.',
+    next: 'The archive documents a precise moment: the first half of 2026, seen from California. The questions it raises about energy, hardware and power still guide the rest of my work.',
     flow: [{ title: 'Attend', text: 'Conferences, company events, university talks, startup gatherings and community meetups across the Bay Area and the United States.' }, { title: 'Listen', text: 'The most useful details rarely come from keynote slides. They come from conversations after a panel.' }, { title: 'Connect', text: 'Relate announcements to what sits underneath them: infrastructure, energy, capital, policy and talent.' }, { title: 'Publish', text: 'Long-form, first-person essays that document the ecosystem as it is being built.' }],
     ledger: [
       { capability: 'Independent publication, live', status: 'Observed', evidence: 'notebookfromthevalley.com returned HTTP 200 and was captured on October 8, 2026.', href: 'https://notebookfromthevalley.com' },
@@ -294,31 +276,29 @@ const entries: Project[] = [
       { capability: 'Published archive', status: 'Observed', evidence: '25 articles dated January 3 to June 5, 2026 in the public feed. One additional post containing placeholder text is excluded.' },
       { capability: 'Readership and audience size', status: 'Not disclosed', evidence: 'No subscriber, traffic or readership numbers are claimed in this portfolio.' },
       { capability: 'Awards, press credentials and partnerships', status: 'Not claimed', evidence: 'None are presented here. Articles describe events attended, not formal affiliations.' }
-    ],
-    copy: { problemTitle: ['The story behind', 'the headlines.'], approachLabel: 'THE EDITORIAL DECISION', approachTitle: ['Report from', 'inside the ecosystem.'], methodTitle: 'Editorial approach', stackLabel: 'FORMAT', workflowTitle: 'From the room to the page.', nextTitle: ['Keep listening.', 'Keep writing.'] }
+    ]
   },
   {
     slug: 'wines-horizon', name: 'Wines Horizon', group: 'Web & commerce', date: '2026-10', featured: true,
-    category: 'Wine trade & export', status: 'Live site · access code', accent: '#c79a4a',
+    category: 'Premium wine discovery', sourceReview: 'December 27, 2026', status: 'Live site', accent: '#c79a4a',
     hook: 'Living terroirs. New horizons.',
-    summary: 'Redesign of a wine trading and export website: premium visual identity, bilingual catalogue, administration of estates and cuvées, and generation of internal draft quotes.',
-    image: '/media/wines-horizon-home.webp', imageAlt: 'Authentic Wines Horizon homepage: a full-screen vineyard village photograph, the gold Wines Horizon logo, and the headline “Des terroirs vivants. De nouveaux horizons.”',
-    caption: 'Live-site homepage, captured after full load · Hostinger · October 12, 2026. The site requires an access code.',
-    gallery: [], links: [{ label: 'View the site', href: 'https://coral-owl-986439.hostingersite.com/', kind: 'demo' }],
-    stack: ['React', 'TypeScript', 'PHP', 'SQLite'],
+    summary: 'A bilingual website for a French wine trading and export house: family estates, an interactive map, a detailed catalogue and a private administration.',
+    image: '/media/wines-horizon-home.webp', imageAlt: 'Authentic Wines Horizon homepage: a full-screen vineyard village photograph, the gold Wines Horizon logo, and the headline “Living terroirs. New horizons.”',
+    caption: 'Live-site English homepage, captured after full load · wineshorizon.com · December 27, 2026.',
+    gallery: [{ src: '/media/wines-horizon-estates.webp', alt: 'Interactive map of France on the Wines Horizon website, with numbered markers for the estates and a list beside it.', caption: 'The map of estates. A marker or a name leads to the village, then to the estate’s own page.' }], links: [{ label: 'View the site', href: 'https://wineshorizon.com/en', kind: 'demo' }],
+    stack: ['React', 'TypeScript', 'PHP', 'SQLite', 'Leaflet'],
     problem: 'A wine merchant presents family estates to importers and trade buyers. The catalogue, the photography and every commercial request need to feel premium in two languages, while prices and trade conditions stay private.',
     decision: 'Separate what visitors see from what the business manages. The public site is an immersive bilingual brochure with a selection and request flow; prices, conditions and quote documents live only in an authenticated administration.',
     approach: 'A React and TypeScript front end renders a French and English catalogue of estates, cuvées and their variants (vintage, format, label), with full-screen photography. Visitors build a selection with quantities and submit a commercial request; prices are never shown publicly. A PHP and SQLite back end on Hostinger records each request and generates an internal draft-quote PDF intended for Wines Horizon, recalculated as a new version without overwriting earlier ones. The administration manages estates, cuvées, site pages, media and variant pricing with draft and publish states, keeps a full content history with compare and restore, and produces verified backups of the database and media.',
-    next: 'Email delivery is not configured yet: requests and quote PDFs are stored and viewable in the administration, and visitors are told that no email was sent. Outgoing email will be enabled only after real send-and-receive tests.',
+    next: 'The portfolio of estates continues to grow, and the site was built so that the team can add them without a developer.',
     flow: [{ title: 'Discover', text: 'Browse estates and cuvées in French or English through immersive photography.' }, { title: 'Select', text: 'Choose vintage, format and label, then add bottle quantities to a selection.' }, { title: 'Request', text: 'Submit a commercial request; it is recorded with a reference, not an order.' }, { title: 'Quote', text: 'An internal draft-quote PDF is generated for Wines Horizon from private pricing.' }],
     ledger: [
-      { capability: 'Bilingual FR/EN catalogue of estates, cuvées and variants', status: 'Live', evidence: 'Served on the Hostinger site behind a visitor access code; captured on October 12, 2026.', href: 'https://coral-owl-986439.hostingersite.com/' },
+      { capability: 'Bilingual FR/EN catalogue of estates, cuvées and variants', status: 'Live', evidence: 'The public site was opened in English on December 27, 2026. Its homepage listed 13 estates, 5 regions and 79 wines.', href: 'https://wineshorizon.com/en' },
       { capability: 'Immersive photographic experience', status: 'Original screenshot', evidence: 'The capture shows the full-screen homepage photography, logo and section navigation after full load.' },
       { capability: 'Selection and commercial requests', status: 'Live', evidence: 'Visitors build a selection with quantities and submit a request recorded on the server. A request is not an order or an accepted offer.' },
       { capability: 'Internal draft-quote PDFs', status: 'Live · internal', evidence: 'Generated for Wines Horizon and downloadable only from the authenticated administration. No prices or client data are shown here.' },
       { capability: 'Administration of content, media and pricing', status: 'Live · internal', evidence: 'Estates, cuvées, variants, pages and media are managed with draft and publish states; pricing stays private.' },
       { capability: 'Content history and backups', status: 'Live · internal', evidence: 'Every content change is versioned with compare and restore; backups capture the SQLite database and media with integrity checks.' },
-      { capability: 'Email notifications', status: 'Not configured', evidence: 'SMTP is not set up. Requests and PDFs are stored without sending any email, and visitors are told so.' },
       { capability: 'Source code', status: 'Private repository', evidence: 'The code is not publicly available.' }
     ]
   }

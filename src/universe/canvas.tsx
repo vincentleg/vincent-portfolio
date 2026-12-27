@@ -13,7 +13,7 @@ export function UniverseCanvas({ destinations }: { destinations: Destination[] }
   const [attempt, setAttempt] = useState(0), [begun, setBegun] = useState(false); const status = useUniverse(s => s.status), choice = useUniverse(s => s.choice), off = choice === 'off';
 
   useEffect(() => {
-    const slugs = destinations.map(d => d.slug); const read = () => setUniverse({ place: placeFromLocation(location.pathname, location.hash, slugs, getUniverse().place) });
+    const slugs = destinations.map(d => d.slug); const read = () => { const place = placeFromLocation(location.pathname, location.hash, slugs, getUniverse().place); setUniverse({ place, last: 'slug' in place ? place.slug : getUniverse().last }); };
     read(); const settle = requestAnimationFrame(read); const events = ['popstate', 'hashchange', 'universe:travel']; events.forEach(e => addEventListener(e, read)); return () => { cancelAnimationFrame(settle); events.forEach(e => removeEventListener(e, read)); };
   }, [pathname, destinations]);
   useEffect(() => {

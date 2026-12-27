@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { projects } from '../src/lib/projects';
+import { storyOf } from '../src/lib/stories';
 const fixtures = projects.some(p => p.slug.startsWith('fixture-project-'));
 const lite = (page: Page, choice = 'lite') => page.addInitScript(value => { if (!localStorage.getItem('universe-quality')) localStorage.setItem('universe-quality', value); }, choice);
 const ready = (page: Page) => expect(page.locator('html')).toHaveAttribute('data-universe', 'ready', { timeout: 25000 });
@@ -10,12 +11,12 @@ function watch(page: Page) { const errors: string[] = []; page.on('pageerror', e
 test('departure deck, galaxy, arrival, case study and the way back', async ({ page }) => {
   const errors = watch(page); await lite(page); await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vincent Leguide'); await ready(page);
-  await page.getByRole('link', { name: 'Begin the journey' }).click(); await expect(page).toHaveURL(/#galaxy$/);
+  await page.getByRole('link', { name: 'Explore the galaxy' }).click(); await expect(page).toHaveURL(/#galaxy$/);
   await page.getByRole('button', { name: 'Skip' }).click({ timeout: 4000 }).catch(() => {});
   await expect(stage(page)).toHaveAttribute('data-flying', 'false', { timeout: 20000 });
   const core = page.locator('.orbit-name').first(); await expect(core).toBeVisible(); await core.click();
   await expect(page).toHaveURL(/#project-core$/); await expect(page.locator('.arrival h2')).toHaveText(projects[0].name);
-  await page.getByRole('link', { name: 'Explore project' }).click(); await expect(page).toHaveURL(/\/work\/core$/);
+  await page.getByRole('link', { name: 'Discover the project' }).click(); await expect(page).toHaveURL(/\/work\/core$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(projects[0].name);
   await page.goBack(); await expect(page.locator('.arrival h2')).toHaveText(projects[0].name);
   await page.goBack(); await expect(stage(page)).toHaveAttribute('data-kind', 'galaxy');
@@ -26,7 +27,7 @@ test('departure deck, galaxy, arrival, case study and the way back', async ({ pa
 test('every destination can be reached by its own link', async ({ page }) => {
   test.setTimeout(20000 + projects.length * 6000);
   await lite(page); await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const p of projects) { await page.goto('/about'); await page.goto(`/#project-${p.slug}`); await expect(page.locator('.arrival h2')).toHaveText(p.name); await expect(page.getByRole('link', { name: 'Explore project' })).toHaveAttribute('href', `/work/${p.slug}`); }
+  for (const p of projects) { await page.goto('/about'); await page.goto(`/#project-${p.slug}`); await expect(page.locator('.arrival h2')).toHaveText(p.name); await expect(page.getByRole('link', { name: 'Discover the project' })).toHaveAttribute('href', `/work/${p.slug}`); }
 });
 
 test('names stay on screen and apart at every width, on arrival and on return', async ({ page }) => {
@@ -44,7 +45,7 @@ test('names stay on screen and apart at every width, on arrival and on return', 
 
 test('keyboard: enter, choose, step, escape', async ({ page }) => {
   await lite(page); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/'); await ready(page);
-  await page.getByRole('link', { name: 'Begin the journey' }).focus(); await page.keyboard.press('Enter'); await expect(stage(page)).toHaveAttribute('data-kind', 'galaxy');
+  await page.getByRole('link', { name: 'Explore the galaxy' }).focus(); await page.keyboard.press('Enter'); await expect(stage(page)).toHaveAttribute('data-kind', 'galaxy');
   await page.locator('.orbit-name').first().focus(); await page.keyboard.press('Enter'); await expect(page.locator('.arrival')).toBeFocused();
   await page.keyboard.press('ArrowRight'); await expect(page.locator('.arrival h2')).toHaveText(projects[1].name);
   await page.keyboard.press('ArrowLeft'); await expect(page.locator('.arrival h2')).toHaveText(projects[0].name);
@@ -56,7 +57,7 @@ test('without WebGL every project is still one click away', async ({ page }) => 
   await page.addInitScript(() => { const original = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) { return /webgl/.test(type) ? null : Reflect.apply(original, this, [type, ...args]); } as typeof original; });
   await page.goto('/#galaxy'); await expect(page.locator('html')).toHaveAttribute('data-universe', 'failed');
   await expect(page.locator('.orbit-name')).toHaveCount(projects.length); await page.locator('.orbit-name').nth(2).click(); await expect(page.locator('.arrival h2')).toHaveText(projects[2].name);
-  await page.getByRole('link', { name: 'Explore project' }).click(); await expect(page.getByRole('heading', { level: 1 })).toHaveText(projects[2].name); expect(errors).toEqual([]);
+  await page.getByRole('link', { name: 'Discover the project' }).click(); await expect(page.getByRole('heading', { level: 1 })).toHaveText(projects[2].name); expect(errors).toEqual([]);
 });
 
 test('a lost graphics context recovers without losing the page', async ({ page }) => {
@@ -80,7 +81,7 @@ test('star chart: opens anywhere, marks the current world, sets a direct course'
   await lite(page); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/#project-core'); await ready(page);
   await page.locator('.arrival').getByRole('button', { name: 'Star chart' }).click(); const chart = page.getByRole('dialog', { name: 'Star chart' }); await expect(chart).toBeVisible(); await expect(chart.locator('li')).toHaveCount(projects.length); await expect(chart.locator('[aria-current]')).toContainText(projects[0].name); await expect(chart.locator('[aria-current]')).toContainText('You are here');
   await chart.getByRole('link', { name: projects[4].name }).click(); await expect(chart).toBeHidden(); await expect(page.locator('.arrival h2')).toHaveText(projects[4].name);
-  await page.goto('/work/amidonia'); await page.getByRole('button', { name: 'Star chart' }).click(); await page.keyboard.press('Escape'); await expect(chart).toBeHidden(); await page.getByRole('button', { name: 'Star chart' }).click(); await chart.getByRole('link', { name: projects[1].name }).click(); await expect(page).toHaveURL(new RegExp(`/#project-${projects[1].slug}$`)); await expect(page.locator('.arrival h2')).toHaveText(projects[1].name); expect(await contained(page)).toBeTruthy();
+  await page.goto('/work/amidonia'); await page.locator('.case-explore').getByRole('button', { name: 'Star chart' }).click(); await page.keyboard.press('Escape'); await expect(chart).toBeHidden(); await page.locator('.case-explore').getByRole('button', { name: 'Star chart' }).click(); await chart.getByRole('link', { name: projects[1].name }).click(); await expect(page).toHaveURL(new RegExp(`/#project-${projects[1].slug}$`)); await expect(page.locator('.arrival h2')).toHaveText(projects[1].name); expect(await contained(page)).toBeTruthy();
 });
 
 test('home and galaxy are always one press away', async ({ page }) => {
@@ -90,10 +91,47 @@ test('home and galaxy are always one press away', async ({ page }) => {
   await page.goto('/work/core'); await page.locator('.case-back').click(); await expect(stage(page)).toHaveAttribute('data-kind', 'galaxy');
 });
 
-test('a voyage reports its progress, can be redirected, and never holds the visitor', async ({ page }) => {
+test('a voyage shows no progress bar, can be redirected, and never holds the visitor', async ({ page }) => {
   test.setTimeout(90000); const errors = watch(page); await lite(page); await page.goto('/#project-core'); await ready(page);
-  await page.getByRole('button', { name: 'Next destination' }).click(); await expect(page.locator('.voyage')).toContainText(`${projects[0].name} to ${projects[1].name}`);
-  await page.evaluate(slug => { history.pushState(history.state, '', `#project-${slug}`); dispatchEvent(new Event('universe:travel')); }, projects[3].slug); await expect(page.locator('.voyage')).toContainText(projects[3].name);
-  await page.getByRole('button', { name: 'Skip' }).click(); await expect(stage(page)).toHaveAttribute('data-flying', 'false'); await expect(page.locator('.arrival h2')).toHaveText(projects[3].name); await page.goBack(); await expect(page.locator('.arrival h2')).toHaveText(projects[1].name);
+  await page.getByRole('button', { name: 'Next destination' }).click(); await expect(stage(page)).toHaveAttribute('data-flying', 'true'); await expect(page.locator('.voyage,progress,[role=progressbar]')).toHaveCount(0); expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--voyage'))).toBe('');
+  await page.evaluate(slug => { history.pushState(history.state, '', `#project-${slug}`); dispatchEvent(new Event('universe:travel')); }, projects[3].slug);
+  // A machine too slow for motion settles into still frames and arrives at once. That is the only case where Skip may be missing.
+  const skipped = await page.getByRole('button', { name: 'Skip' }).click({ timeout: 6000 }).then(() => true, () => false);
+  if (!skipped) expect(await page.evaluate(() => (window as unknown as { __universe: { still: boolean } }).__universe.still), 'Skip was missing although motion was on').toBe(true);
+  await expect(stage(page)).toHaveAttribute('data-flying', 'false'); await expect(page.locator('.arrival h2')).toHaveText(projects[3].name); await page.goBack(); await expect(page.locator('.arrival h2')).toHaveText(projects[1].name);
   await page.reload(); await expect(page.locator('.arrival h2')).toHaveText(projects[1].name); expect(errors).toEqual([]);
+});
+
+test('arrival tells the story, and fits beside the planet', async ({ page, isMobile }) => {
+  test.setTimeout(20000 + projects.length * 4000); await lite(page); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/#project-core');
+  for (const p of projects) {
+    await page.evaluate(hash => { history.pushState(history.state, '', hash); dispatchEvent(new Event('universe:travel')); }, `#project-${p.slug}`); const s = storyOf(p), panel = page.locator('.arrival'); await expect(panel.locator('h2')).toHaveText(p.name);
+    if (isMobile) { const top = await panel.locator('h2').evaluate(e => e.getBoundingClientRect().top / innerHeight); expect(top, `${p.name} covers the planet`).toBeGreaterThan(.45); await panel.getByRole('button', { name: 'Read the summary' }).click(); }
+    for (const part of [s.pitch, s.brief, s.role, s.distinctive]) await expect(panel.locator('.arrival-hook,.arrival-story').getByText(part, { exact: true }).first()).toBeVisible();
+    const box = await panel.evaluate(e => { const all = [...e.querySelectorAll('h2,.arrival-actions,.arrival-nav')].map(x => x.getBoundingClientRect()); return { top: Math.min(...all.map(r => r.top)), bottom: Math.max(...all.map(r => r.bottom)), height: innerHeight }; }); expect(box.top, p.name).toBeGreaterThan(56); expect(box.bottom, p.name).toBeLessThanOrEqual(box.height);
+  }
+});
+
+test('from a project: planet, galaxy and home, and the galaxy remembers', async ({ page }) => {
+  await lite(page); await page.emulateMedia({ reducedMotion: 'reduce' }); const slug = projects[2].slug, name = projects[2].name, open = async () => { await page.goto(`/work/${slug}`); }; const ways = page.locator('.case-hero .case-ways');
+  await open(); await ways.getByRole('link', { name: 'Back to planet' }).click(); await expect(page.locator('.arrival h2')).toHaveText(name);
+  await open(); await ways.getByRole('link', { name: 'Back to galaxy' }).click(); await expect(stage(page)).toHaveAttribute('data-kind', 'galaxy'); await expect(page.locator('.orbit-name[data-last=true]')).toContainText(name);
+  await page.goBack(); await expect(page.getByRole('heading', { level: 1 })).toHaveText(name); await ways.getByRole('link', { name: 'Home' }).click(); await expect(stage(page)).toHaveAttribute('data-kind', 'threshold');
+});
+
+test('home: identity, recognition, and two ways in', async ({ page }) => {
+  await lite(page); await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vincent Leguide'); for (const text of ['CES Innovation Awards 2027, Judge', 'Globee Awards 2026, Innovation Judge', 'Climatebase Fellow']) await expect(page.getByText(text, { exact: true })).toBeInViewport();
+  await expect(page.getByRole('link', { name: 'Explore the galaxy' })).toBeInViewport(); await page.locator('.threshold').getByRole('link', { name: 'About me' }).click(); await expect(page).toHaveURL(/\/about$/); await expect(page.locator('#recognition')).toBeAttached();
+});
+
+test('home: the first screen fits every format, clear of the header', async ({ page }) => {
+  await lite(page); await page.goto('/');
+  for (const [width, height] of [[1920, 1080], [1440, 900], [1024, 768], [768, 1024], [430, 932], [390, 844], [375, 667], [360, 640], [320, 568], [844, 390], [667, 375]]) {
+    await page.setViewportSize({ width, height }); const size = `${width}x${height}`;
+    await expect.poll(() => page.evaluate(() => {
+      const header = document.querySelector('.site-header')!.getBoundingClientRect(), nav = document.querySelector('.site-header nav')!.getBoundingClientRect(), parts = [...document.querySelectorAll('.threshold h1,.threshold-fields,.threshold-line,.threshold-honours,.threshold .enter')].map(el => el.getBoundingClientRect());
+      const over = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      return { clear: parts[0].top >= Math.min(header.bottom, nav.bottom) - 2, inside: parts.every(r => r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1 && r.width > 90), apart: parts.every((a, i) => parts.slice(i + 1).every(b => !over(a, b))), whole: (h => h.scrollWidth <= h.clientWidth + 1)(document.querySelector('.threshold h1')!), wide: document.documentElement.scrollWidth <= innerWidth + 1 };
+    }), { message: size, timeout: 8000 }).toEqual({ clear: true, inside: true, apart: true, whole: true, wide: true });
+  }
 });

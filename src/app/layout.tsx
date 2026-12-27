@@ -12,8 +12,8 @@ import { stillOf } from '@/universe/stills';
 const archivo = localFont({ src: '../fonts/archivo-latin-standard-normal.woff2', weight: '100 900', declarations: [{ prop: 'font-stretch', value: '62% 125%' }], variable: '--font-archivo', display: 'swap' });
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin), title: { default: 'Vincent Leguide — The Builder’s Universe', template: '%s — Vincent Leguide' },
-  description: 'From sustainable AI infrastructure to autonomous agents. Explore the projects and perspective of Vincent Leguide, a builder in the San Francisco Bay Area.',
-  icons: { icon: '/icon.svg' }, openGraph: { type: 'website', locale: 'en_US', siteName: 'Vincent Leguide', title: 'Building what comes next.', description: 'The Builder’s Universe — AI infrastructure, agents, and technology products by Vincent Leguide.', images: ['/opengraph-image'] }, twitter: { card: 'summary_large_image', images: ['/opengraph-image'] }
+  description: 'Vincent Leguide is a French entrepreneur and technology professional whose work runs from sustainable computing infrastructure to Silicon Valley business development and CORE. Explore his story and his projects.',
+  icons: { icon: '/icon.svg' }, openGraph: { type: 'website', locale: 'en_US', siteName: 'Vincent Leguide', title: 'Building what comes next.', description: 'AI, technology and entrepreneurship: the story and projects of Vincent Leguide.', images: ['/opengraph-image'] }, twitter: { card: 'summary_large_image', images: ['/opengraph-image'] }
 };
 export const viewport: Viewport = { themeColor: '#03050a', viewportFit: 'cover' };
 const destinations = projects.map(({ slug, accent, category }) => ({ slug, accent, category }));
