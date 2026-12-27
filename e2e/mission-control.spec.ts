@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { blueprints, courseOf, courses } from '../src/lib/blueprints';
 import { readFeed } from '../src/lib/latest';
-import { projects } from '../src/lib/projects';
+import { projects, siteOrigin as origin } from '../src/lib/projects';
 
-const origin = 'https://vincentleguide.com';
+
 test('the first picture is there before any 3D, and stays when 3D cannot run', async ({ page }) => {
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   for (const [route, picture] of [['/', 'poster-ship'], ['/#galaxy', 'poster-galaxy'], ['/#project-core', 'worlds/core'], ['/work/core', 'worlds/core'], ['/about', 'poster-ship']]) {

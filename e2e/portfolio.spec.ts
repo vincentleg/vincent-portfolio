@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { blueprints } from '../src/lib/blueprints';
 import { groups, pausedProjects, projects } from '../src/lib/projects';
 import { storyOf, wordCount } from '../src/lib/stories';
 import { biography, chapters, convictions, fields, journey, positioning, recognition, contributions } from '../src/lib/profile';
@@ -21,7 +22,7 @@ test('case studies keep every authored word, link and neighbour', async ({ page 
   test.setTimeout(120000);
   for (const [i, p] of projects.entries()) {
     await page.goto(`/work/${p.slug}`); await page.locator('.evidence summary').click(); const text = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
-    for (const part of [p.name, p.hook, ...storyOf(p).overview, storyOf(p).role, storyOf(p).contribution, storyOf(p).results, storyOf(p).distinctive, ...storyOf(p).solution.flatMap(s => [s.title, s.text]), p.problem, p.decision, p.approach, p.next, p.status, p.category, ...p.stack, ...p.flow.map(f => f.title), ...(p.layers ?? []).flatMap(s => [s.title, s.text]), ...p.ledger.flatMap(l => [l.capability, l.status, l.evidence]), ...p.gallery.map(g => g.caption)]) expect(text, `${p.slug}: ${part.slice(0, 50)}`).toContain(part.replace(/\s+/g, ' '));
+    for (const part of [p.name, p.hook, ...storyOf(p).overview, storyOf(p).role, storyOf(p).contribution, storyOf(p).results, storyOf(p).distinctive, ...storyOf(p).solution.flatMap(s => [s.title, s.text]), p.problem, p.decision, p.approach, p.next, p.status, p.category, ...p.stack, ...(blueprints[p.slug] ? blueprints[p.slug].parts.flatMap(x => [x.name, x.text]) : p.flow.map(f => f.title)), ...(p.layers ?? []).flatMap(s => [s.title, s.text]), ...p.ledger.flatMap(l => [l.capability, l.status, l.evidence]), ...p.gallery.map(g => g.caption)]) expect(text, `${p.slug}: ${part.slice(0, 50)}`).toContain(part.replace(/\s+/g, ' '));
     for (const link of p.links) { const found = page.locator(`.case-links a[href="${link.href}"]`); await expect(found).toHaveCount(2); await expect(found.first()).toHaveAttribute('target', '_blank'); await expect(found.first()).toHaveAttribute('rel', /noopener/); }
     await expect(page.locator('.case-neighbours a[rel=next]')).toHaveAttribute('href', `/work/${projects[(i + 1) % projects.length].slug}`); await expect(page.locator('.case-neighbours a[rel=prev]')).toHaveAttribute('href', `/work/${projects.at(i - 1)!.slug}`);
   }
@@ -35,12 +36,12 @@ test('accessibility: no WCAG A/AA violations', async ({ page }) => {
   test.setTimeout(120000); await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const route of [...routes, '/#galaxy', '/#project-core']) { await page.goto('about:blank'); await page.goto(route); const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze(); expect(violations.map(v => `${route} ${v.id}: ${v.nodes.map(n => n.target).slice(0, 4).join(' | ')}`)).toEqual([]); }
 });
-test('workflow tabs answer the keyboard', async ({ page }) => {
-  await page.goto('/work/orqo'); await page.getByRole('tab').first().focus(); await page.keyboard.press('ArrowRight'); await expect(page.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true'); await expect(page.getByRole('tabpanel')).toContainText('Reject weak ideas');
+test('the who-does-what diagram answers the keyboard', async ({ page }) => {
+  await page.goto('/work/orqo'); const steps = page.locator('.blueprint-parts button'); await steps.first().focus(); await page.keyboard.press('ArrowRight'); await expect(steps.nth(1)).toBeFocused(); await expect(steps.nth(1)).toHaveAttribute('aria-pressed', 'true'); await page.keyboard.press('End'); await expect(steps.last()).toBeFocused(); await page.keyboard.press('Home'); await expect(steps.first()).toHaveAttribute('aria-pressed', 'true');
 });
 test('crawlers: content without JavaScript, cards, sitemap, robots, 404', async ({ request }) => {
   const html = await (await request.get('/')).text(); for (const p of projects) expect(html).toContain(`/work/${p.slug}`);
-  for (const path of ['/opengraph-image', '/work/orqo/opengraph-image']) { const r = await request.get(path); expect(r.headers()['content-type']).toContain('image/png'); }
+  for (const path of ['/opengraph-image', '/work/orqo/opengraph-image']) { const r = await request.get(path); expect(r.headers()['content-type']).toContain('image/jpeg'); }
   const sitemap = await (await request.get('/sitemap.xml')).text(); for (const p of projects) expect(sitemap).toContain(`/work/${p.slug}<`); expect((await request.get('/robots.txt')).ok()).toBeTruthy(); expect((await request.get('/work/not-a-project')).status()).toBe(404);
 });
 test('fixtures appear only when explicitly enabled', async ({ page }) => { const expected = projects.filter(p => p.slug.startsWith('fixture-project-')).length; await page.goto('/work'); await expect(page.locator('.work-tile', { hasText: 'Fixture Project' })).toHaveCount(expected); });

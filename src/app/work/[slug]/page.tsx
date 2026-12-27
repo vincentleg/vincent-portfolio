@@ -17,8 +17,8 @@ import { WorldStill } from '@/components/world-still';
 export const dynamicParams = false;
 export function generateStaticParams() { return projects.map(p => ({ slug: p.slug })); }
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const p = projectBySlug((await params).slug); if (!p) return {}; const { title, description } = storyOf(p).seo, images = [`/work/${p.slug}/opengraph-image`];
-  return { alternates: { canonical: `/work/${p.slug}` }, title, description, openGraph: { url: `/work/${p.slug}`, title: `${title} — Vincent Leguide`, description, images }, twitter: { card: 'summary_large_image', title, description, images } };
+  const p = projectBySlug((await params).slug); if (!p) return {}; const { title, description } = storyOf(p).seo;
+  return { alternates: { canonical: `/work/${p.slug}` }, title, description, openGraph: { url: `/work/${p.slug}`, title: `${title} — Vincent Leguide`, description }, twitter: { card: 'summary_large_image', title, description } };
 }
 export default async function CaseStudy({ params }: { params: Promise<{ slug: string }> }) {
   const project = projectBySlug((await params).slug); if (!project) notFound(); const story = storyOf(project), plan = blueprintOf(project.slug);
