@@ -240,7 +240,7 @@ const stories: Record<string, Story> = {
       { title: 'Scenes from the field', text: 'First-hand accounts of places and events, from Apple Park to a journey with Waymo.' },
       { title: 'The physical side of AI', text: 'Analysis of energy, hardware, data centers and the rise of physical AI.' },
     ],
-    results: 'The publication is online, with 25 articles dated from January 3 to June 5, 2026. I do not publish readership figures.',
+    results: 'The publication is online, with its first articles dated January 2026. A redesign is being prepared separately. I do not publish readership figures.',
     seo: { title: 'Notebook from the Valley: Notes on AI & Infrastructure', description: 'Notebook from the Valley is the independent publication founded by Vincent Leguide on Silicon Valley, artificial intelligence and the infrastructure underneath.' },
   },
   'wines-horizon': {

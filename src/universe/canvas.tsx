@@ -14,7 +14,7 @@ export function UniverseCanvas({ destinations }: { destinations: Destination[] }
   const [attempt, setAttempt] = useState(0), [begun, setBegun] = useState(false); const status = useUniverse(s => s.status), choice = useUniverse(s => s.choice), off = choice === 'off'; useHelm();
 
   useEffect(() => {
-    const slugs = destinations.map(d => d.slug); destinations.forEach(d => { shipNames[d.slug] = d.name; }); const read = () => { const place = placeFromLocation(location.pathname, location.hash, slugs, getUniverse().place); setUniverse({ place, last: 'slug' in place ? place.slug : getUniverse().last }); };
+    const slugs = destinations.map(d => d.slug); destinations.forEach(d => { shipNames[d.slug] = d.name; }); const read = () => { const place = placeFromLocation(location.pathname, location.hash, slugs, getUniverse().place); document.documentElement.dataset.at = place.kind; document.documentElement.dataset.live = ''; if ('slug' in place) document.documentElement.style.setProperty('--world', `url(/universe/worlds/${place.slug}.webp)`); setUniverse({ place, located: true, last: 'slug' in place ? place.slug : getUniverse().last }); };
     read(); const settle = requestAnimationFrame(read); const events = ['popstate', 'hashchange', 'universe:travel']; events.forEach(e => addEventListener(e, read)); return () => { cancelAnimationFrame(settle); events.forEach(e => removeEventListener(e, read)); };
   }, [pathname, destinations]);
   useEffect(() => {

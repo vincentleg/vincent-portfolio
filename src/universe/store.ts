@@ -26,9 +26,11 @@ export type UniverseState = {
   /** The movement of the current voyage, and the world it leads to. */
   phase: Phase; bound: string | null;
   sound: boolean;
+  /** False until the address has been read in the browser; the server cannot see the part after #. */
+  located: boolean;
 };
 
-let state: UniverseState = { place: { kind: 'ambient' }, status: 'idle', flying: false, hover: null, choice: 'auto', tier: 'balanced', still: false, settled: false, last: null, view: 'cinematic', phase: 'idle', bound: null, sound: false };
+let state: UniverseState = { place: { kind: 'ambient' }, status: 'idle', flying: false, hover: null, choice: 'auto', tier: 'balanced', still: false, settled: false, last: null, view: 'cinematic', phase: 'idle', bound: null, sound: false, located: false };
 const initial = state;
 const listeners = new Set<() => void>();
 

@@ -3,10 +3,13 @@ import type { CSSProperties } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { projects, projectBySlug } from '@/lib/projects';
+import { blueprintOf } from '@/lib/blueprints';
+import { graph, projectSchema } from '@/lib/schema';
 import { storyOf } from '@/lib/stories';
 import { ChartButton } from '@/components/star-chart';
 import { Out } from '@/components/out';
 import { ProjectMedia } from '@/components/media';
+import { BlueprintDiagram } from '@/components/blueprint';
 import { Flow } from '@/components/flow';
 import { Archive, NotebookSection } from '@/components/notebook';
 import { Signature } from '@/components/signature';
@@ -18,11 +21,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { alternates: { canonical: `/work/${p.slug}` }, title, description, openGraph: { url: `/work/${p.slug}`, title: `${title} — Vincent Leguide`, description, images }, twitter: { card: 'summary_large_image', title, description, images } };
 }
 export default async function CaseStudy({ params }: { params: Promise<{ slug: string }> }) {
-  const project = projectBySlug((await params).slug); if (!project) notFound(); const story = storyOf(project);
+  const project = projectBySlug((await params).slug); if (!project) notFound(); const story = storyOf(project), plan = blueprintOf(project.slug);
   const at = projects.indexOf(project), next = projects[(at + 1) % projects.length], previous = projects[(at - 1 + projects.length) % projects.length], media = project.kind === 'media', label = media ? 'PUBLICATION CAPTURE / 2026' : undefined;
   const chapters = [['overview', 'Overview'], ['challenge', 'The challenge'], ['role', 'My role'], ['solution', media ? 'What it covers' : 'The solution'], ['process', media ? 'Editorial approach' : 'Design & development'], ['results', 'Results & status'], ['explore', media ? 'Read it' : 'Explore the project']] as const, name = Object.fromEntries(chapters);
   const links = project.links.map((l, i) => <Out key={l.href} className={i ? 'quiet-link' : 'enter second'} href={l.href}>{l.label}</Out>);
-  return <article className={`case case-${project.kind ?? 'build'}`} style={{ '--project-accent': project.accent } as CSSProperties}>
+  return <article className={`case case-${project.kind ?? 'build'}`} style={{ '--project-accent': project.accent } as CSSProperties}><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: graph(projectSchema(project, story.seo.description, story.role)) }}/>
     <header className="case-hero"><WorldStill slug={project.slug} sizes="(max-width: 860px) 90vw, 55vw" className="case-still"/>
       <nav className="case-ways" aria-label="Back to the universe"><Link className="quiet-link case-orbit" href={`/#project-${project.slug}`}>Back to planet</Link><Link className="quiet-link case-back" href="/#galaxy">Back to galaxy</Link><Link className="quiet-link case-home" href="/">Home</Link></nav>
       <div className="case-title"><p className="case-world">{project.category}</p><h1>{project.name}</h1>{project.fullName && <p className="case-full">{project.fullName} · {project.year}</p>}<p className="case-hook">{project.hook}</p><div className="case-links">{links}</div></div></header>
@@ -35,9 +38,9 @@ export default async function CaseStudy({ params }: { params: Promise<{ slug: st
         <section id="solution"><h2 data-lines>{name.solution}</h2><p data-rise>{project.decision}</p>{story.solution.length > 0 && <ul className="features">{story.solution.map(f => <li key={f.title} data-rise><h3>{f.title}</h3><p>{f.text}</p></li>)}</ul>}</section>
       </div></div>
       {project.gallery.length > 0 && <section className="case-gallery band" aria-label="Project images">{project.gallery.map(m => <ProjectMedia key={m.src} src={m.src} alt={m.alt} caption={m.caption} label={label}/>)}</section>}
-      <section id="process" className="case-workflow band"><div className="workflow-head"><div><h2 data-lines>{name.process}</h2><p data-rise>{project.approach}</p><ul className="stack" aria-label={media ? 'Format' : 'Technologies'}>{project.stack.map(s => <li key={s}>{s}</li>)}</ul></div><Signature slug={project.slug} fallbackLabel={project.group}/></div><Flow steps={project.flow}/>{project.layers && <div className="wider"><h3>The wider architecture: a long-term vision</h3><ul className="layers">{project.layers.map(l => <li key={l.title} data-rise><h4>{l.title}</h4><p>{l.text}</p></li>)}</ul></div>}</section>
+      <section id="process" className="case-workflow band"><div className="workflow-head"><div><h2 data-lines>{name.process}</h2><p data-rise>{project.approach}</p><ul className="stack" aria-label={media ? 'Format' : 'Technologies'}>{project.stack.map(s => <li key={s}>{s}</li>)}</ul></div><Signature slug={project.slug} fallbackLabel={project.group}/></div>{plan ? <BlueprintDiagram blueprint={plan} name={project.name}/> : <Flow steps={project.flow}/>}{plan && <div className="choices"><h3 data-rise>{media ? 'Editorial choices' : 'Difficult choices'}</h3><dl>{plan.choices.map(c => <div key={c.problem} data-rise><dt>{c.problem}</dt><dd>{c.choice}</dd></div>)}</dl></div>}{project.layers && <div className="wider"><h3>The wider architecture: a long-term vision</h3><ul className="layers">{project.layers.map(l => <li key={l.title} data-rise><h4>{l.title}</h4><p>{l.text}</p></li>)}</ul></div>}</section>
       {media && <><NotebookSection caseStudy/><Archive/></>}
-      <section id="results" className="ledger band"><div className="results-head"><h2 data-lines>{name.results}</h2><div><p className="case-decision" data-rise>{story.results}</p><p data-rise>{project.next}</p></div></div>
+      <section id="results" className="ledger band"><div className="results-head"><h2 data-lines>{name.results}</h2><div><p className="case-decision" data-rise>{story.results}</p><p data-rise>{project.next}</p>{plan && <div className="limits" data-rise><h3>Known limits</h3><ul>{plan.limits.map(l => <li key={l}>{l}</li>)}</ul></div>}</div></div>
         <details className="evidence" id="verification"><summary>See the evidence behind these statements <span>{project.ledger.length} points</span></summary><p>Sources reviewed on {project.sourceReview ?? 'October 8, 2026'}. This is a record of what could be checked, not a certification.</p><ul className="ledger-list">{project.ledger.map(row => <li key={row.capability}><h3>{row.capability}</h3><p className="ledger-status">{row.status}</p><div><p>{row.evidence}</p>{row.href && <Out href={row.href} label={`for ${row.capability}`}>View source</Out>}</div></li>)}</ul></details></section>
       <section id="explore" className="case-explore band"><h2 data-lines>{name.explore}</h2><div className="case-links">{links}</div><nav className="case-ways" aria-label="Continue your journey"><Link className="quiet-link" href={`/#project-${project.slug}`}>Back to planet</Link><Link className="quiet-link" href="/#galaxy">Back to galaxy</Link><Link className="quiet-link" href="/">Home</Link><ChartButton/></nav></section>
       <nav className="case-neighbours" aria-label="More projects">{([['Previous project', previous], ['Next project', next]] as const).map(([word, p]) => <Link key={word} href={`/work/${p.slug}`} rel={p === next ? 'next' : 'prev'} style={{ '--project-accent': p.accent } as CSSProperties}><WorldStill slug={p.slug} sizes="(max-width: 760px) 45vw, 320px"/><span><small>{word}</small>{p.name}</span></Link>)}</nav>

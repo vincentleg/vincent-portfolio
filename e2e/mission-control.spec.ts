@@ -1,0 +1,51 @@
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { blueprints, courseOf, courses } from '../src/lib/blueprints';
+import { readFeed } from '../src/lib/latest';
+import { projects } from '../src/lib/projects';
+
+const origin = 'https://vincentleguide.com';
+test('the first picture is there before any 3D, and stays when 3D cannot run', async ({ page }) => {
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  for (const [route, picture] of [['/', 'poster-ship'], ['/#galaxy', 'poster-galaxy'], ['/#project-core', 'worlds/core'], ['/work/core', 'worlds/core'], ['/about', 'poster-ship']]) {
+    await page.goto('about:blank'); await page.goto(route); const image = await page.locator('.universe').evaluate(e => getComputedStyle(e, '::after').backgroundImage); expect(image, route).toContain(picture);
+    for (const [, url] of image.matchAll(/url\("(http[^"]+)"\)/g)) expect((await page.request.get(url)).status(), url).toBe(200);
+  }
+});
+test('a link to the galaxy never flashes the home title, and Explore is not lit on the home page', async ({ page }) => {
+  await page.addInitScript(() => { (window as unknown as { seen: string[] }).seen = []; new MutationObserver(() => { const h = document.querySelector('.threshold'); if (h && !document.documentElement.hasAttribute('data-live')) (window as unknown as { seen: string[] }).seen.push(getComputedStyle(h).visibility); }).observe(document, { childList: true, subtree: true }); });
+  await page.goto('/#galaxy'); await expect(page.locator('html')).toHaveAttribute('data-at', 'galaxy'); await expect(page.locator('html')).toHaveAttribute('data-live', ''); expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).not.toContain('visible');
+  await page.goto('about:blank'); await page.goto('/'); await expect(page.locator('html')).toHaveAttribute('data-live', ''); await expect(page.locator('.site-header nav a', { hasText: 'Explore' }).first()).not.toHaveAttribute('aria-current');
+});
+test('Mission Control: courses, search, keyboard and departure', async ({ page }) => {
+  await page.goto('/#galaxy'); const open = (course?: string) => page.evaluate(c => dispatchEvent(new CustomEvent('universe:chart', { detail: c })), course), panel = page.getByRole('dialog', { name: 'Mission Control' }), worlds = panel.locator('.mission-list [data-slug]');
+  await expect(page.locator('html')).toHaveAttribute('data-live', ''); await open(); await expect(panel).toBeVisible(); await expect(worlds).toHaveCount(projects.length); await expect(panel.locator('.chart-world')).toHaveCount(projects.length);
+  for (const c of courses) { const members = projects.filter(p => courseOf(p) === c.id); await panel.getByRole('button', { name: c.title }).click(); await expect(worlds).toHaveCount(members.length); expect(await worlds.evaluateAll(all => all.map(e => (e as HTMLElement).dataset.slug))).toEqual(members.map(p => p.slug)); }
+  await panel.getByRole('button', { name: /^All worlds/ }).click(); const search = panel.getByRole('searchbox'); await search.fill('mongodb'); await expect(worlds.first()).toHaveAttribute('data-slug', 'red-queen'); await search.fill('zzzz'); await expect(panel.getByText('No project matches this search.')).toBeVisible(); await panel.getByRole('button', { name: 'Show all worlds' }).click(); await expect(worlds).toHaveCount(projects.length);
+  await search.fill('steward'); await expect(panel.locator('.mission-file h3')).toHaveText('Steward'); await expect(panel.getByRole('link', { name: 'Open the case study' })).toHaveAttribute('href', '/work/steward'); await search.press('Enter'); await expect(panel).toBeHidden(); await expect(page).toHaveURL(/#project-steward$/); await expect(page.locator('.arrival h2')).toHaveText('Steward');
+  await open(); await worlds.first().focus(); await page.keyboard.press('ArrowDown'); await expect(panel.locator('.mission-list [aria-pressed=true]')).toBeFocused(); expect(await page.evaluate(() => document.querySelector('.mission')!.scrollWidth <= document.querySelector('.mission')!.clientWidth + 1)).toBe(true);
+  const { violations } = await new AxeBuilder({ page }).include('.mission').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze(); expect(violations.map(v => `${v.id}: ${v.nodes[0].target}`)).toEqual([]);
+});
+test('every project explains who does what, its difficult choices and its limits', async ({ page }) => {
+  for (const p of projects.filter(p => blueprints[p.slug])) { const plan = blueprints[p.slug]; await page.goto(`/work/${p.slug}`); await expect(page.locator('.blueprint-parts li')).toHaveCount(plan.parts.length); const text = await page.locator('article').innerText(); for (const part of [...plan.parts.map(x => x.text), ...plan.choices.flatMap(c => [c.problem, c.choice]), ...plan.limits]) expect(text, p.slug).toContain(part); }
+});
+test('structured data matches the pages', async ({ page }) => {
+  const nodes = async (route: string) => { await page.goto(route); const raw = await page.locator('script[type="application/ld+json"]').allTextContents(); expect(raw, route).toHaveLength(1); return JSON.parse(raw[0])['@graph'] as Record<string, never>[]; }, type = (all: Record<string, unknown>[], t: string) => all.find(n => n['@type'] === t) as never as Record<string, string & Record<string, string> & Record<string, string>[]>;
+  const home = await nodes('/'); expect(type(home, 'Person').name).toBe('Vincent Leguide'); expect(type(home, 'WebSite').url).toBe(origin); for (const r of ['/about', '/profile']) expect(type(await nodes(r), 'ProfilePage').mainEntity.name).toBe('Vincent Leguide');
+  for (const p of projects.slice(0, 12)) { const all = await nodes(`/work/${p.slug}`), work = type(all, p.kind === 'media' ? 'Blog' : 'CreativeWork'); expect(work.name).toBe(p.name); expect(type(all, 'BreadcrumbList').itemListElement).toHaveLength(3); if (p.group === 'Web & commerce') { expect(work.creator, p.slug).toBeUndefined(); expect(work.author, p.slug).toBeUndefined(); } expect(JSON.stringify(all)).not.toMatch(/aggregateRating|"review"|"offers"|"award"/); }
+});
+test('share pictures are distinct, complete and the right size', async ({ page }) => {
+  const seen = new Set<string>(); for (const route of ['/', '/about', ...projects.filter(p => blueprints[p.slug]).map(p => `/work/${p.slug}`)]) { await page.goto(route); const url = await page.locator('meta[property="og:image"]').first().getAttribute('content'); expect(url, route).toContain(origin); await expect(page.locator('meta[property="og:image:width"]').first(), route).toHaveAttribute('content', '1200'); const answer = await page.request.get(url!.replace(origin, '')); expect(answer.status(), route).toBe(200); const body = await answer.body(); expect(body.length).toBeGreaterThan(30000); seen.add(body.subarray(2000, 2400).toString('hex') + body.length); }
+  expect(seen.size).toBe(2 + projects.filter(p => blueprints[p.slug]).length);
+});
+test('the publication feed gives titles, dates and links, and never the author', () => {
+  const xml = `<rss><channel>${[1, 2, 3].map(i => `<item><title>Note &#8217;${i}&#8217; &amp; more</title><link>https://notebookfromthevalley.com/note-${i}/</link><dc:creator><![CDATA[someone@example.test]]></dc:creator><pubDate>Mon, 0${i} Jun 2026 08:00:00 +0000</pubDate><description><![CDATA[<p>Text ${i} ${'word '.repeat(60)}</p>]]></description></item>`).join('')}<item><title>Elsewhere</title><link>https://example.test/x</link><pubDate>Mon, 08 Jun 2026 08:00:00 +0000</pubDate></item></channel></rss>`, found = readFeed(xml, 5);
+  expect(found.map(f => f.title)).toEqual(['Note ’3’ & more', 'Note ’2’ & more', 'Note ’1’ & more']); expect(found[0].date).toBe('2026-06-03'); expect(found[0].excerpt.length).toBeLessThan(155); expect(JSON.stringify(found)).not.toContain('@');
+});
+test('pages read without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false }), page = await context.newPage();
+  for (const route of ['/', '/profile', '/about', '/work', '/work/core']) { await page.goto(route); await expect(page.locator('h1').first(), route).toBeVisible(); const hidden = await page.locator('main p, main h2, main h3').evaluateAll(all => all.filter(e => !e.closest('.stage') && getComputedStyle(e).opacity === '0').length); expect(hidden, route).toBe(0); } await context.close();
+});
+test('the profile answers the essential questions on one page', async ({ page }) => {
+  await page.goto('/profile'); for (const name of ['Experience', 'Expertise, and where it comes from', 'Selected projects', 'Recognition and education']) await expect(page.getByRole('heading', { name })).toBeVisible(); for (const href of await page.locator('.brief a[href^="/"]').evaluateAll(all => all.map(a => a.getAttribute('href')!))) { const [path, id] = href.split('#'), answer = await page.request.get(path); expect(answer.status(), href).toBe(200); if (id) expect(await answer.text(), href).toContain(`id="${id}"`); }
+});

@@ -9,7 +9,7 @@ export function NotebookSection({ caseStudy = false }: { caseStudy?: boolean }) 
   const cards = caseStudy ? featured : featured.slice(0, 4);
   return <section id="notebook" className={`notebook band ${caseStudy ? '' : 'notebook-compact'}`} aria-labelledby="notebook-title">
     <div className="notebook-nameplate" aria-hidden="true">
-      <span>NO. {String(articles.length).padStart(2, '0')} ESSAYS</span><span>{monthYear(first)} — {monthYear(last)}</span><span>SILICON VALLEY, CALIFORNIA</span>
+      <span>ESSAYS &amp; FIELD NOTES</span><span>{monthYear(first)} — {monthYear(last)}</span><span>ON SILICON VALLEY</span>
     </div>
     <div className="notebook-masthead" aria-hidden="true"><span>Notebook</span> <em>from the Valley</em></div>
     <div className="notebook-layout">
@@ -39,7 +39,7 @@ export function NotebookSection({ caseStudy = false }: { caseStudy?: boolean }) 
 
 export function Archive() {
   return <section id="archive" className="notebook-archive band" aria-labelledby="archive-title">
-    <div className="band-head"><h2 id="archive-title">{articles.length} essays</h2><p>Titles and dates as published on<br/>notebookfromthevalley.com.<br/>Retrieved October 8, 2026.</p></div>
+    <div className="band-head"><h2 id="archive-title">The articles</h2><p>Titles and dates as published on<br/>notebookfromthevalley.com.<br/>Retrieved October 8, 2026.</p></div>
     <ol className="archive-list">{articles.map(a => <li key={a.slug}><a href={articleHref(a)} target="_blank" rel="noopener noreferrer"><time dateTime={a.date}>{formatDate(a.date)}</time><span className="archive-topic">{a.topic}</span><span className="archive-title">{a.title}<span className="sr-only"> (opens in a new tab)</span></span><i aria-hidden="true">↗</i></a></li>)}</ol>
   </section>;
 }

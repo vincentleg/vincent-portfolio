@@ -17,7 +17,7 @@ const lower: Record<Tier, Tier | null> = { cinematic: 'balanced', balanced: 'lit
 export function guessTier(gpu: string): Tier {
   if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) return 'lite';
   const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
-  if (memory <= 3 || navigator.hardwareConcurrency <= 2) return 'lite';
+  if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData || memory <= 3 || navigator.hardwareConcurrency <= 2) return 'lite';
   if (matchMedia('(pointer: coarse)').matches || innerWidth < 820) return 'balanced';
   if (/intel|iris|uhd|mali|adreno|powervr/i.test(gpu) || memory <= 4) return 'balanced';
   return 'cinematic';

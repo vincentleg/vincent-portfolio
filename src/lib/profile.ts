@@ -12,9 +12,9 @@ export const journey: Moment[] = [
   { when: 'Education', title: 'Marketing and project management', text: 'An MBA at MyDigitalSchool in France, combining strategy, communication and digital production.' },
   { when: 'From 2021', title: 'Sustainable computing and immersion cooling', text: 'Technical design, visualization and technology marketing for more efficient data centers.', links: [{ label: 'Read chapter 01', href: '#infrastructure' }] },
   { when: 'August 2025', title: 'US Representative, Silicon Valley', text: 'Business development in San Francisco for a French company integrating professional computing solutions.', links: [{ label: 'Read chapter 02', href: '#silicon-valley' }] },
-  { when: 'January 2026', title: 'Notebook from the Valley', text: 'First articles on AI, infrastructure and the people shaping them.', links: [{ label: 'About the publication', href: '/work/notebook-from-the-valley' }] },
+  { when: 'January 2026', title: 'Notebook from the Valley', text: 'First articles on AI, infrastructure and the people shaping them.', links: [{ label: 'Notebook from the Valley', href: '/work/notebook-from-the-valley' }] },
   { when: 'October 2026', title: 'A season of building', text: 'Hackathon prototypes around one question: how much can we let an AI agent do, and how do we keep it accountable?', links: [{ label: 'RED QUEEN', href: '/work/red-queen' }, { label: 'PLOT TWIST', href: '/work/plot-twist' }, { label: 'ESCAPE ROOM', href: '/work/escape-room' }] },
-  { when: 'Now, and next', title: 'Founder of CORE', text: 'A shared 3D Earth where people and AI agents work on real problems together.', links: [{ label: 'Read chapter 03', href: '#vision' }] },
+  { when: 'Now, and next', title: 'Founder of CORE', text: 'A shared 3D Earth where people and AI agents work on real problems together.', links: [{ label: 'CORE', href: '/work/core' }] },
 ];
 export type Chapter = { id: string; number: string; title: string; role: string; when: string; lead: string; text: string[]; areasTitle: string; areas: { title: string; text: string }[]; closing: string; links?: { label: string; href: string }[] };
 export const chapters: Chapter[] = [
@@ -69,8 +69,8 @@ export const recognition: Recognition[] = [
 ];
 export const contributions: Recognition[] = [
   { name: 'Model United Nations', role: 'Participant, Paris', year: '2024', text: 'A diplomatic simulation held in a setting connected to UNESCO: representing a position, negotiating, and finding words that others can accept.' },
-  { name: 'Silicon Valley ecosystem', role: 'Attendee and builder', year: '2025–2026', text: 'NVIDIA GTC, CES, AI and startup events, and several hackathons: the conversations that shaped how I see infrastructure, products and company building.' },
-  { name: 'Notebook from the Valley', role: 'Founder and writer', year: '2026', text: 'Twenty-five published articles on artificial intelligence, infrastructure and the technology industry.', href: 'https://notebookfromthevalley.com', link: 'Read the publication' },
+  { name: 'Silicon Valley ecosystem', role: 'Attendee and builder', year: '2025–2026', text: 'NVIDIA GTC, CES, AI and startup events, and several hackathons. Each one is listed, with my role, in the field notes above.' },
+  { name: 'Notebook from the Valley', role: 'Founder and writer', year: '2026', text: 'Published articles on artificial intelligence, infrastructure and the technology industry.', href: 'https://notebookfromthevalley.com', link: 'Read the publication' },
 ];
 /** Personal convictions, presented as such. */
 export const convictions = [

@@ -222,7 +222,7 @@ const entries: Project[] = [
     ]
   },
   {
-    slug: 'handshake', name: 'Handshake', group: 'AI products & agents', date: '2026-10', featured: true, related: [{ slug: 'steward', reason: 'Explicit permission before acting' }], category: 'Relationships & consent', status: 'Product prototype', accent: '#c9b8de',
+    slug: 'handshake', name: 'Handshake', group: 'AI products & agents', date: '2026-10', featured: true, related: [{ slug: 'steward', reason: 'Explicit permission before acting' }], category: 'Relationships & consent', status: 'Product prototype', accent: '#e6b9bd',
     hook: 'The conversation ends. The promise stays.',
     summary: 'A relationship agent exploring how to capture open loops, ask for consent, and distinguish an attempted action from a verified outcome.',
     image: '/media/handshake-overview.webp', imageAlt: 'Handshake product preview organizes conversation follow-ups into Needs You, Handshake, Them and Time.', caption: 'Product preview · Demo conversation with Alex at Acme. Provider identifiers have been removed.',
@@ -276,7 +276,7 @@ const entries: Project[] = [
     ledger: [
       { capability: 'Independent publication, live', status: 'Observed', evidence: 'notebookfromthevalley.com returned HTTP 200 and was captured on October 8, 2026.', href: 'https://notebookfromthevalley.com' },
       { capability: 'Founded and written by Vincent Leguide', status: 'Observed', evidence: 'The founding essay describes the publication in the first person; the site’s author account belongs to Vincent Leguide.', href: 'https://notebookfromthevalley.com/these-are-my-notes-from-the-valley/' },
-      { capability: 'Published archive', status: 'Observed', evidence: '25 articles dated January 3 to June 5, 2026 in the public feed. One additional post containing placeholder text is excluded.' },
+      { capability: 'Published archive', status: 'Observed', evidence: 'Articles dated from January 3 to June 5, 2026 in the public feed, checked on December 27, 2026. One post containing placeholder text is not listed.' },
       { capability: 'Readership and audience size', status: 'Not disclosed', evidence: 'No subscriber, traffic or readership numbers are claimed in this portfolio.' },
       { capability: 'Awards, press credentials and partnerships', status: 'Not claimed', evidence: 'None are presented here. Articles describe events attended, not formal affiliations.' }
     ]

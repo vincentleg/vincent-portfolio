@@ -20,6 +20,8 @@ function chime(notes: number[], at = 0, level = .045, length = .5) { if (!rig) r
 /** A chord that opens slowly as a world fills the bay. */
 function swell(notes: number[]) { if (!rig) return; const { context, master } = rig, f = context.createBiquadFilter(), t = context.currentTime; f.type = 'lowpass'; f.frequency.setValueAtTime(200, t); f.frequency.linearRampToValueAtTime(1100, t + 3.5); f.frequency.linearRampToValueAtTime(220, t + 8); f.connect(master); notes.forEach((n, i) => { const o = context.createOscillator(), g = context.createGain(); o.type = 'triangle'; o.frequency.value = n; o.detune.value = i * 4 - 6; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.032, t + 2.6); g.gain.linearRampToValueAtTime(0, t + 8); o.connect(g).connect(f); o.start(t); o.stop(t + 8.2); }); }
 /** The passage itself: a deep drop under a rising breath. */
+/** Every world has its own key, always the same one, so a place can be recognised with closed eyes. */
+function chord(slug: string | null) { let h = 0; for (const c of slug ?? '') h = (h * 31 + c.charCodeAt(0)) % 997; const root = 98 * 2 ** ((h % 8) / 12); return [1, 1.5, 2, h % 3 ? 2.52 : 2.378, 3].map(k => root * k); }
 function plunge() { if (!rig) return; const { context, master } = rig, t = context.currentTime, o = context.createOscillator(), g = context.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(30, t + 1.7); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.28, t + .3); g.gain.exponentialRampToValueAtTime(.0001, t + 2.2); o.connect(g).connect(master); o.start(t); o.stop(t + 2.3); }
 function settle(phase: Phase) { if (!rig) return; const { context, hum, tone, rush, sweep, oscillators } = rig, l = levels[phase], t = context.currentTime, slow = phase === 'burn' ? .3 : phase === 'jump' ? .16 : .3; hum.gain.setTargetAtTime(l.hum, t, slow); tone.frequency.setTargetAtTime(l.tone, t, slow); rush.gain.setTargetAtTime(l.rush, t, slow); sweep.frequency.setTargetAtTime(l.sweep, t, slow); [1, 1.007, .5, 1.5].forEach((r, i) => oscillators[i].frequency.setTargetAtTime(l.pitch * r, t, slow * 1.4)); }
 
@@ -36,7 +38,7 @@ function say(text: string) {
 const skipped = () => before !== 'approach';
 function follow() {
   const { phase, bound, sound, place, flying } = getUniverse(); if (!sound || !rig) return; const at = JSON.stringify(place);
-  if (phase !== last) { before = last; last = phase; settle(phase); if (phase === 'plot') chime([660, 990]); if (phase === 'burn') chime([440, 550, 660], 0, .03); if (phase === 'jump') plunge(); if (phase === 'approach') swell([110, 164.8, 220, 277.2, 329.6]); if (phase === 'arrived') chime([880, 1320], 0, .035, .9); if (phase === 'idle' || phase === 'plot' || (phase === 'arrived' && skipped())) hush(); const line = bound && spoken(phase, names[bound] ?? bound); if (line) say(line); }
+  if (phase !== last) { before = last; last = phase; settle(phase); if (phase === 'plot') chime([660, 990]); if (phase === 'burn') chime([440, 550, 660], 0, .03); if (phase === 'jump') { plunge(); chime([330, 495, 742.5, 1113.8], .1, .012, 2.4); } if (phase === 'approach') swell(chord(bound)); if (phase === 'arrived') chime([880, 1320], 0, .035, .9); if (phase === 'idle' || phase === 'plot' || (phase === 'arrived' && skipped())) hush(); const line = bound && spoken(phase, names[bound] ?? bound); if (line) say(line); }
   else if (at !== lastPlace && !flying) chime([740], 0, .025, .25); lastPlace = at;
 }
 /** Called from a click, as browsers require. */

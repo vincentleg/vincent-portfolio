@@ -94,7 +94,7 @@ void main(){
 #elif PASS == 2
   float glow = 0.;
   #if KIND == 0
-    glow = pow(textureLod(uNight, uv, 0.).r, 1.4);
+    glow = min(1., pow(max(textureLod(uNight, uv, 0.).r - .1, 0.) / .9, 1.25) * 1.5) * smoothstep(-.86, -.78, p.y);
   #elif KIND == 1
     glow = lights(p, land, 26.) * smoothstep(.9, .7, lat);
     #ifdef VEINS
@@ -102,6 +102,10 @@ void main(){
     #endif
   #elif KIND == 2
     glow = lights(p, 1., 20.) * .6;
+    #ifdef SCRIPT
+      // Ideas as places, and the threads between them.
+      vec3 q = p + (fbm(p * 3. + uSeed, 4) - .5) * .12; vec2 net = cells(q * 3.6 + uSeed), fine = cells(q * 9. + uSeed); float thread = smoothstep(.02, .0, net.y - net.x), branch = smoothstep(.022, .0, fine.y - fine.x) * smoothstep(.45, .62, fbm(p * 3. + uSeed + 11., 5)); glow = clamp(thread * .75 + branch * .4 + smoothstep(.13, .02, net.x) * 1.1 + smoothstep(.07, .02, fine.x) * .4, 0., 1.);
+    #endif
   #elif KIND == 3
     glow = smoothstep(.36, .2, h);
   #elif KIND == 5
@@ -153,12 +157,15 @@ void main(){
 }`;
 /** Light scattered by a thin shell: density falls with the altitude of the ray's closest approach. */
 export const airFragment = /* glsl */ `
-precision highp float; float dot2(float v){ return v * v; }  varying vec3 vWorld, vCentre; varying float vRadius; uniform vec3 uAir, uKey; uniform float uThick, uStrength, uShown;
+precision highp float; float dot2(float v){ return v * v; }  varying vec3 vWorld, vCentre; varying float vRadius; uniform vec3 uAir, uKey, uAxis; uniform float uThick, uStrength, uShown, uAurora, uTime;
 void main(){ vec3 ro = cameraPosition - vCentre, rd = normalize(vWorld - cameraPosition); float b = dot(ro, rd), body = vRadius; float h = sqrt(max(dot(ro, ro) - b * b, 0.)) / body, alt = max(h - 1., 0.) / uThick; vec3 n = normalize(ro - rd * b);
   float dens = exp(-alt * 6.2) * smoothstep(1., .55, alt) + exp(-alt * 22.) * .75; float s = dot(n, uKey), light = smoothstep(-.3, .5, s); float forward = pow(max(dot(rd, uKey), 0.), 10.) * 1.6 + 1.;
   vec3 tint = mix(uAir * vec3(1.6, .62, .38), uAir, smoothstep(-.18, .3, s)); // A faint, cooler airglow floats above the bright layer, as it does over a real limb.
   vec3 glow = mix(uAir, vec3(.62, .8, 1.), .45) * exp(-dot2((alt - .3) * 9.)) * .085 * smoothstep(-.55, .3, s);
-  gl_FragColor = vec4((tint * dens * light * forward + glow) * uStrength * uShown, 1.); ${output} }`;
+  // With the star behind the world, its whole edge lights up, brightest where the star will rise.
+  float back = pow(max(dot(rd, uKey), 0.), 26.) * exp(-alt * 13.) * smoothstep(.12, -.05, s); vec3 rimlight = mix(uAir, vec3(1., .78, .56), pow(max(dot(rd, uKey), 0.), 90.)) * back * 1.5;
+  vec3 aurora = vec3(0.); if(uAurora > 0.){ float oval = exp(-dot2((abs(dot(n, uAxis)) - .9) * 10.)), curtain = .72 + .18 * sin(dot(n, vec3(9., 3., 7.)) + uTime * .16) + .07 * sin(dot(n, vec3(-90., 31., 120.)) - uTime * .34); aurora = mix(vec3(.12, 1., .5), vec3(.6, .3, 1.), smoothstep(.1, .55, alt)) * exp(-dot2((alt - .2) * 4.6)) * oval * curtain * smoothstep(.4, -.25, s) * uAurora; }
+  gl_FragColor = vec4(((tint * dens * light * forward + glow) * uStrength + aurora + rimlight) * uShown, 1.); ${output} }`;
 export const ringFragment = /* glsl */ `
 precision highp float; varying vec3 vWorld, vCentre; varying float vRadius; varying vec3 vLocal; uniform vec3 uA, uB, uKey; uniform float uInner, uOuter, uSeed, uOpacity, uShown, uGrain; ${noise}
 void main(){ float r = length(vLocal.xy), t = (r - uInner) / (uOuter - uInner); if(t < 0. || t > 1.) discard; float wide = fbm(vec3(t * 9., uSeed, 0.), 4), fine = fbm(vec3(t * 70., uSeed, 3.), 5), dust = mix(1., smoothstep(.42, .72, fbm(vec3(vLocal.xy * 26., uSeed), 5)) * 2.2, uGrain);
@@ -174,10 +181,12 @@ void main(){ float x = fract(vUv.x * uRepeat - uTime * uSpeed); gl_FragColor = v
 
 // ---- Space ----------------------------------------------------------------------------------------------------------
 export const skyFragment = /* glsl */ `
-precision highp float; varying vec3 vLocal; uniform sampler2D uMap; uniform samplerCube uNebula; uniform float uGain, uReady, uMist, uDim; uniform vec3 uHueA, uHueB; ${equirect}
+precision highp float; varying vec3 vLocal; uniform sampler2D uMap; uniform samplerCube uNebula; uniform float uGain, uReady, uMist, uDim; uniform vec3 uHueA, uHueB, uShift; ${equirect}
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){ vec3 d = normalize(vLocal); d = mat3(.82, -.31, .48, .22, .94, .24, -.53, -.09, .84) * d; vec2 uv = toMap(normalize(d)); vec2 du = vec2(fract(uv.x + .5) - .5, uv.y); vec3 s = textureGrad(uMap, uv, dFdx(du), dFdy(du)).rgb; vec3 c = pow(s, vec3(3.)) * uGain * uReady; c = mix(vec3(dot(c, vec3(.3, .55, .15))), c, .62) * vec3(.86, .97, 1.2);
-  c = max(c - .0055, 0.) + vec3(.0012, .0019, .0038); vec3 g = textureCube(uNebula, normalize(vLocal)).rgb; g *= g; c *= 1. - g.b * .8 * uMist; c += (uHueA * g.r + uHueB * g.g) * uMist; c *= uDim; c += (hash(gl_FragCoord.xy) - .5) * .0016; gl_FragColor = vec4(max(c, 0.), 1.); ${output} }`;
+  c = max(c - .0055, 0.) + vec3(.0012, .0019, .0038); vec3 g = textureCube(uNebula, normalize(vLocal)).rgb; g *= g; c *= 1. - g.b * .8 * uMist; c += (uHueA * g.r + uHueB * g.g) * uMist;
+  // A nearer bank of gas slides across the far one as the ship moves; its dark lanes give the depth.
+  vec3 near = normalize(vLocal + uShift); vec3 g2 = textureCube(uNebula, normalize(vec3(near.z, -near.y * .8 + near.x * .35, -near.x))).rgb; g2 *= g2; c *= 1. - g2.b * .55 * uMist; c += (uHueB * g2.r * .55 + uHueA * g2.g * .7) * uMist * (1. - g.b * .5); c *= uDim; c += (hash(gl_FragCoord.xy) - .5) * .0016; gl_FragColor = vec4(max(c, 0.), 1.); ${output} }`;
 export const farStarVertex = /* glsl */ `attribute float aSize; attribute vec3 aColor; uniform float uPixel, uTime, uDim; varying vec3 vColor; void main(){ float own = fract(sin(dot(position, vec3(12.9, 78.2, 37.7))) * 43758.5); vColor = aColor * uDim * (1. + .16 * step(.55, own) * sin(uTime * (.6 + own * 1.7) + own * 90.)); vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; gl_Position.z = p.w * .99999; gl_PointSize = aSize * uPixel; }`;
 export const starVertex = /* glsl */ `
 uniform float uTime, uScale, uMax; attribute float aSize; attribute vec3 aColor; varying vec3 vColor; varying float vFade;

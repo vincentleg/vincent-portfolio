@@ -2,7 +2,7 @@ import type { Project } from '@/lib/projects';
 
 /** Geology of the painted surface. */
 export type Kind = 'earth' | 'terra' | 'arid' | 'ice' | 'gas' | 'grid';
-export type Companion = 'cities' | 'collector' | 'fragments' | 'chase' | 'tiltedRing' | 'buoys' | 'twin' | 'halo' | 'pair' | 'moons' | 'none';
+export type Companion = 'cities' | 'collector' | 'fragments' | 'chase' | 'tiltedRing' | 'buoys' | 'twin' | 'halo' | 'pair' | 'archive' | 'moons' | 'none';
 export type Identity = {
   kind: Kind; size: number;
   /** Lowland (or sea) to summit. */
@@ -18,24 +18,26 @@ export type Identity = {
   /** Angle between the sun and the viewer on arrival, in degrees. Small is full light, large is a crescent. */
   phase: number;
   ring?: { inner: number; outer: number; a: string; b: string; opacity: number; tilt: [number, number]; grain?: number };
-  variant?: 'VINES' | 'VEINS'; companion: Companion;
+  variant?: 'VINES' | 'VEINS' | 'SCRIPT';
+  /** Strength of the polar lights. */
+  aurora?: number; companion: Companion;
   /** One line describing the world, shown with the destination. */
   world: string;
 };
 
 // Presentation only. Facts about each project stay in src/lib/projects.ts.
 const authored: Record<string, Identity> = {
-  core: { kind: 'earth', size: 2.6, colors: ['#02060f', '#123a5c', '#4c6a3a', '#b99a6a', '#ffffff'], light: '#ffc27a', night: 3.2, always: 0, air: '#5da8ff', haze: .8, airStrength: 0.71, sea: 0, relief: .012, clouds: [1.02, 0, 0], cloudTint: '#ffffff', tilt: .36, turn: 2.35, phase: 82, companion: 'cities', world: 'A living Earth, its cities in conversation' },
+  core: { kind: 'earth', size: 2.6, colors: ['#02060f', '#123a5c', '#4c6a3a', '#b99a6a', '#ffffff'], light: '#ffc27a', night: 3.2, always: 0, air: '#5da8ff', haze: .8, airStrength: 0.71, sea: 0, relief: .012, clouds: [1.02, 0, 0], cloudTint: '#ffffff', tilt: .36, turn: 2.35, phase: 82, aurora: .5, companion: 'cities', world: 'A living Earth, its cities in conversation' },
   'responsive-utility': { kind: 'grid', size: 1.95, colors: ['#02080a', '#1b2a2b', '#3d4f4c', '#76827c', '#c9d2cf'], light: '#ffd9a0', night: 2.3, always: .04, air: '#7fc4c0', haze: .6, airStrength: 0.58, sea: .36, relief: .05, clouds: [0.7, 0.25, 0], cloudTint: '#e6f2ef', tilt: .2, turn: .6, phase: 96, companion: 'collector', world: 'An industrial world, wired from coast to coast' },
   amidonia: { kind: 'terra', size: 2.1, colors: ['#0a0720', '#2b2257', '#564887', '#8d7a9c', '#e9dcc8'], light: '#ffcf86', night: 2.4, always: .34, air: '#a99ae6', haze: 1.15, airStrength: 0.71, sea: .47, relief: .075, clouds: [0.1, 0, 0.62], cloudTint: '#d9cdf2', tilt: -.3, turn: 1.4, phase: 74, variant: 'VEINS', companion: 'fragments', world: 'A world under mist, circled by its elements' },
   'red-queen': { kind: 'arid', size: 1.75, colors: ['#2a0b08', '#6a2116', '#a3452a', '#cf8459', '#f1ddd0'], light: '#ff6a4a', night: 0, always: 0, air: '#ff8a6a', haze: .55, airStrength: 0.41, sea: 0, relief: .1, clouds: [0, 0.55, 0], cloudTint: '#f3c4a6', tilt: .44, turn: .2, phase: 62, companion: 'chase', world: 'A red world and two moons that never stop racing' },
   'plot-twist': { kind: 'gas', size: 1.95, colors: ['#052a2c', '#0f5a58', '#3f9a90', '#a8d6c4', '#f2efdc'], light: '#000000', night: 0, always: 0, air: '#6fe0d4', haze: .75, airStrength: 0.54, sea: 0, relief: .02, clouds: [0, 0.2, 0], cloudTint: '#eafff8', tilt: 1.05, turn: 0, phase: 70, ring: { inner: 1.45, outer: 1.92, a: '#7fb8ae', b: '#f0ead2', opacity: .62, tilt: [1.0, .35] }, companion: 'none', world: 'A giant that turned over on its side' },
   'escape-room': { kind: 'ice', size: 1.6, colors: ['#06222f', '#2f6a80', '#8fb9c6', '#a08a74', '#eef6f8'], light: '#5fe6ff', night: 2.6, always: .55, air: '#9adfff', haze: .3, airStrength: 0.31, sea: 0, relief: .06, clouds: [0, 0, 0], cloudTint: '#ffffff', tilt: .15, turn: 2.2, phase: 88, companion: 'buoys', world: 'A sealed shell of ice, with something alive below' },
-  orqo: { kind: 'arid', size: 1.7, colors: ['#2a1a12', '#6b4128', '#b07a4c', '#dcb58a', '#fbeedd'], light: '#ffb078', night: 1.6, always: 0, air: '#ffc79a', haze: .5, airStrength: 0.37, sea: 0, relief: .08, clouds: [0.15, 0.35, 0], cloudTint: '#fff0de', tilt: .1, turn: 1.1, phase: 66, companion: 'twin', world: 'Two worlds, and what forms between them' },
+  orqo: { kind: 'arid', size: 1.7, colors: ['#0d2529', '#2c5f5c', '#a4603a', '#dd9f6c', '#fbeedd'], light: '#ffb078', night: 1.6, always: 0, air: '#ffc79a', haze: .5, airStrength: 0.37, sea: 0, relief: .08, clouds: [0.15, 0.35, 0], cloudTint: '#fff0de', tilt: .1, turn: 1.1, phase: 66, companion: 'twin', world: 'Two worlds, and what forms between them' },
   'intent-firewall': { kind: 'terra', size: 1.7, colors: ['#04120f', '#24392a', '#5d7448', '#9aa27c', '#eef2e4'], light: '#c9ffb0', night: 1.6, always: 0, air: '#b3d9b0', haze: .8, airStrength: 0.58, sea: .44, relief: .07, clouds: [0.92, 0, 0], cloudTint: '#f6fff0', tilt: .28, turn: .9, phase: 84, companion: 'halo', world: 'A quiet world inside a selective shield' },
-  handshake: { kind: 'gas', size: 1.8, colors: ['#2b2036', '#5e4c74', '#9c89ae', '#d5c5d6', '#fbf3ea'], light: '#000000', night: 0, always: 0, air: '#d2bcf0', haze: .7, airStrength: 0.51, sea: 0, relief: .015, clouds: [0, 0.15, 0], cloudTint: '#ffffff', tilt: .22, turn: 0, phase: 72, companion: 'pair', world: 'Two rings that hold each other' },
-  steward: { kind: 'gas', size: 2.1, colors: ['#24405f', '#5b7c9e', '#a5bccd', '#dfe3df', '#fbf6ea'], light: '#000000', night: 0, always: 0, air: '#a9cdf5', haze: .65, airStrength: 0.51, sea: 0, relief: .015, clouds: [0, 0.12, 0], cloudTint: '#ffffff', tilt: .42, turn: 0, phase: 68, ring: { inner: 1.35, outer: 2.2, a: '#8a97a5', b: '#f1ece0', opacity: .92, tilt: [.42, .1] }, companion: 'moons', world: 'A giant that keeps every path in balance' },
-  'notebook-from-the-valley': { kind: 'arid', size: 1.7, colors: ['#4d3c24', '#92774a', '#c6ab78', '#e8d8b2', '#fdf8ea'], light: '#ffdf9a', night: 1.5, always: 0, air: '#ffe2ae', haze: .6, airStrength: 0.41, sea: 0, relief: .07, clouds: [0.35, 0.3, 0], cloudTint: '#fffaf0', tilt: -.2, turn: 2.8, phase: 64, ring: { inner: 1.5, outer: 1.68, a: '#d8c69c', b: '#fff6dc', opacity: .5, tilt: [.24, -.3], grain: .6 }, companion: 'none', world: 'A pale valley world, layered like pages' },
+  handshake: { kind: 'gas', size: 1.8, colors: ['#3b2330', '#8b5461', '#cf998d', '#efd2c1', '#fdf4ec'], light: '#000000', night: 0, always: 0, air: '#f2c4c4', haze: .7, airStrength: 0.51, sea: 0, relief: .015, clouds: [0, 0.15, 0], cloudTint: '#ffffff', tilt: .22, turn: 0, phase: 72, companion: 'pair', world: 'Two rings that hold each other' },
+  steward: { kind: 'gas', size: 2.1, colors: ['#24405f', '#5b7c9e', '#a5bccd', '#dfe3df', '#fbf6ea'], light: '#000000', night: 0, always: 0, air: '#a9cdf5', haze: .65, airStrength: 0.51, sea: 0, relief: .015, clouds: [0, 0.12, 0], cloudTint: '#ffffff', tilt: .42, turn: 0, phase: 68, aurora: .22, ring: { inner: 1.35, outer: 2.2, a: '#8a97a5', b: '#f1ece0', opacity: .92, tilt: [.42, .1] }, companion: 'moons', world: 'A giant that keeps every path in balance' },
+  'notebook-from-the-valley': { kind: 'arid', size: 1.7, colors: ['#101d33', '#34475f', '#b8aa8b', '#e6d9ba', '#fdf8ea'], light: '#ffd58a', night: 3, always: .1, air: '#ffe2ae', haze: .6, airStrength: 0.41, sea: 0, relief: .07, clouds: [0.35, 0.3, 0], cloudTint: '#fffaf0', tilt: -.2, turn: 2.8, phase: 64, ring: { inner: 1.5, outer: 1.68, a: '#d8c69c', b: '#fff6dc', opacity: .5, tilt: [.24, -.3], grain: .6 }, variant: 'SCRIPT', companion: 'archive', world: 'A world of ink and paper, its ideas joined by light' },
   'wines-horizon': { kind: 'terra', size: 1.95, colors: ['#06202a', '#39461f', '#84803a', '#a9733c', '#f0e2c6'], light: '#ffcf8a', night: 1.8, always: 0, air: '#ffc58a', haze: .55, airStrength: 0.58, sea: .43, relief: .085, clouds: [0.42, 0, 0], cloudTint: '#fff2df', tilt: .3, turn: 1.9, phase: 78, variant: 'VINES', companion: 'moons', world: 'Terraced hills in the last light of day' },
 };
 

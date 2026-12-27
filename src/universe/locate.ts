@@ -1,0 +1,2 @@
+/** Runs before the first paint: tells the stylesheet which picture of the universe to show, and hides the wrong heading. */
+export const locateScript = (slugs: readonly string[]) => `(function(){var h=document.documentElement,p=location.pathname,s=${JSON.stringify(slugs)},m=p==='/'?location.hash.match(/^#project-(.+)$/):p.match(/^\\/work\\/([^/]+)/),w=m&&s.indexOf(m[1])>-1?m[1]:'';h.dataset.at=p==='/'?(w?'focus':location.hash==='#galaxy'?'galaxy':'threshold'):w?'world':'ambient';if(w)h.style.setProperty('--world','url(/universe/worlds/'+w+'.webp)')})()`;

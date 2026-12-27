@@ -1,27 +1,45 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
+import { courses, type CourseId } from '@/lib/blueprints';
 import { destinationPosition, galaxyExtent } from '@/universe/layout';
 import { travel, useUniverse } from '@/universe/store';
 
-export type ChartEntry = { slug: string; name: string; category: string; accent: string; still: string | null };
-export function ChartButton({ children = 'Star chart', className = 'quiet-link' }: { children?: React.ReactNode; className?: string }) { return <button type="button" className={className} aria-haspopup="dialog" onClick={() => dispatchEvent(new Event('universe:chart'))}>{children}</button>; }
+export type ChartEntry = { slug: string; name: string; category: string; accent: string; still: string | null; goal: string; status: string; year: string; stack: string[]; course: CourseId };
+export function ChartButton({ children = 'Mission Control', className = 'quiet-link', course }: { children?: React.ReactNode; className?: string; course?: CourseId }) { return <button type="button" className={className} aria-haspopup="dialog" onClick={() => dispatchEvent(new CustomEvent('universe:chart', { detail: course }))}>{children}</button>; }
 
-/** Every destination in one panel: where you are, and a direct course to anywhere else. */
+const plain = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/** Mission Control: every destination, what it is for, and a direct course to it. */
 export function StarChart({ entries }: { entries: ChartEntry[] }) {
-  const dialog = useRef<HTMLDialogElement>(null), place = useUniverse(s => s.place), pathname = usePathname(), here = 'slug' in place ? place.slug : null, [over, setOver] = useState<string | null>(null), count = entries.length;
-  useEffect(() => { const open = () => { if (!dialog.current?.open) dialog.current?.showModal(); }; addEventListener('universe:chart', open); return () => removeEventListener('universe:chart', open); }, []);
-  const go = (slug: string) => (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; dialog.current?.close(); if (pathname === '/') { e.preventDefault(); scrollTo({ top: 0, behavior: 'instant' }); travel(`#project-${slug}`); } };
-  const reach = galaxyExtent(count) * 1.24, spots = entries.map((entry, i) => { const [x, , z] = destinationPosition(i, count, false); return { ...entry, x, z }; }), from = spots.find(s => s.slug === here), to = spots.find(s => s.slug === over && s.slug !== here);
-  return <dialog ref={dialog} className="chart" aria-labelledby="chart-title" onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }} onClose={() => setOver(null)}>
-    <div className="chart-body"><header><h2 id="chart-title">Star chart</h2><button type="button" className="quiet-link" onClick={() => dialog.current?.close()}>Close</button></header>
-      <svg className="chart-map" viewBox={`${-reach} ${-reach * .8} ${reach * 2} ${reach * 1.6}`} aria-hidden="true">
-        {[.36, .62, .88].map(r => <ellipse key={r} rx={reach * r * 1.06} ry={reach * r * .84}/>)}<circle className="chart-core" r=".5"/>
-        {from && to && <path className="chart-course" d={`M${from.x} ${from.z}Q${(from.x + to.x) / 2} ${(from.z + to.z) / 2 - 6} ${to.x} ${to.z}`}/>}
-        {spots.map(s => <g key={s.slug} data-here={s.slug === here} data-over={s.slug === over} style={{ '--project-accent': s.accent } as CSSProperties}><circle className="chart-ring" cx={s.x} cy={s.z} r="1.9"/><circle className="chart-dot" cx={s.x} cy={s.z} r=".75"/></g>)}
-      </svg>
-      <ul>{entries.map(entry => <li key={entry.slug}><Link href={`/#project-${entry.slug}`} aria-current={entry.slug === here ? 'location' : undefined} onClick={go(entry.slug)} onPointerEnter={() => setOver(entry.slug)} onFocus={() => setOver(entry.slug)} style={{ '--project-accent': entry.accent } as CSSProperties}>{entry.still ? <Image src={entry.still} alt="" width={96} height={96}/> : <i aria-hidden="true"/>}<span>{entry.name}<small>{entry.slug === here ? 'You are here' : entry.category}</small></span></Link></li>)}</ul>
+  const dialog = useRef<HTMLDialogElement>(null), list = useRef<HTMLUListElement>(null), router = useRouter(), pathname = usePathname(), place = useUniverse(s => s.place), last = useUniverse(s => s.last), here = 'slug' in place ? place.slug : null;
+  const [course, setCourse] = useState<CourseId | 'all'>('all'), [query, setQuery] = useState(''), [picked, setPicked] = useState<string | null>(null), count = entries.length;
+  useEffect(() => { const open = (e: Event) => { const wanted = (e as CustomEvent<CourseId | undefined>).detail; setCourse(wanted ?? 'all'); setQuery(''); setPicked(null); if (!dialog.current?.open) dialog.current?.showModal(); if (matchMedia('(pointer:coarse)').matches) dialog.current?.focus(); }; addEventListener('universe:chart', open); return () => removeEventListener('universe:chart', open); }, []);
+  const words = plain(query).split(/\s+/).filter(Boolean), shown = entries.filter(e => (course === 'all' || e.course === course) && words.every(w => plain([e.name, e.category, e.goal, ...e.stack].join(' ')).includes(w)));
+  const target = shown.find(e => e.slug === picked) ?? shown.find(e => e.slug === (here ?? last)) ?? shown[0] ?? null, step = target ? shown.indexOf(target) : -1;
+  const reach = galaxyExtent(count) * 1.2, spots = useMemo(() => entries.map((entry, i) => { const [x, , z] = destinationPosition(i, count, false); return { ...entry, x, z: z * .72 }; }), [entries, count]), spot = (slug: string | null | undefined) => spots.find(s => s.slug === slug), from = spot(here), to = target && target.slug !== here ? spot(target.slug) : undefined, route = course === 'all' ? [] : shown.map(e => spot(e.slug)!).sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
+  const close = () => dialog.current?.close(), choose = (slug: string) => { if (matchMedia('(max-width:760px)').matches) dialog.current?.querySelector('.mission-file')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth' }); setPicked(slug); };
+  const depart = (slug: string) => (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; close(); if (pathname === '/') { e.preventDefault(); scrollTo({ top: 0, behavior: 'instant' }); travel(`#project-${slug}`); } };
+  const key = (e: KeyboardEvent) => { const by = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (by && shown.length) { e.preventDefault(); const next = shown[(step + by + shown.length) % shown.length]; setPicked(next.slug); if ((e.target as HTMLElement).tagName !== 'INPUT') list.current?.querySelector<HTMLElement>(`[data-slug="${next.slug}"]`)?.focus(); } else if (e.key === 'Enter' && target && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); close(); if (pathname === '/') { scrollTo({ top: 0, behavior: 'instant' }); travel(`#project-${target.slug}`); } else router.push(`/#project-${target.slug}`); } };
+  return <dialog ref={dialog} className="mission" tabIndex={-1} aria-labelledby="mission-title" onClick={e => { if (e.target === e.currentTarget) close(); }} onKeyDown={key}>
+    <div className="mission-body">
+      <header className="mission-head"><h2 id="mission-title">Mission Control</h2><label className="mission-search"><span className="sr-only">Search by name, field or technology</span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 4.3 4.3"/></svg><input type="search" value={query} placeholder="Name, field or technology" autoComplete="off" onChange={e => { setQuery(e.target.value); setPicked(null); }}/></label><button type="button" className="quiet-link" onClick={close}>Close</button></header>
+      <div className="mission-courses" role="group" aria-label="Guided courses"><button type="button" aria-pressed={course === 'all'} onClick={() => setCourse('all')}>All worlds<small>{count} destinations</small></button>{courses.filter(c => entries.some(e => e.course === c.id)).map(c => <button key={c.id} type="button" aria-pressed={course === c.id} onClick={() => { setCourse(c.id); setPicked(null); }}>{c.title}<small>{c.note}</small></button>)}</div>
+      <div className="mission-map"><svg viewBox={`${-reach} ${-reach * .66} ${reach * 2} ${reach * 1.32}`} aria-hidden="true">
+        <defs><radialGradient id="chart-glow"><stop offset="0" stopColor="#ffe9cc" stopOpacity=".5"/><stop offset=".35" stopColor="#8fb4dc" stopOpacity=".1"/><stop offset="1" stopColor="#8fb4dc" stopOpacity="0"/></radialGradient></defs>
+        <ellipse rx={reach * .8} ry={reach * .5} fill="url(#chart-glow)" stroke="none"/>
+        {[.34, .52, .7, .88].map(r => <ellipse key={r} className="chart-orbit" rx={reach * r * 1.06} ry={reach * r * .62}/>)}{Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2, r = i % 4 ? 1.012 : 1.035; return <path key={i} className="chart-tick" d={`M${(Math.cos(a) * reach * .933).toFixed(2)} ${(Math.sin(a) * reach * .546).toFixed(2)}L${(Math.cos(a) * reach * .933 * r).toFixed(2)} ${(Math.sin(a) * reach * .546 * r).toFixed(2)}`}/>; })}
+        {route.length > 1 && <path className="chart-route" d={`M${route.map(s => `${s.x} ${s.z}`).join('L')}`}/>}
+        {from && to && <path key={to.slug} className="chart-course" pathLength={1} d={`M${from.x} ${from.z}Q${(from.x + to.x) / 2} ${(from.z + to.z) / 2 - 7} ${to.x} ${to.z}`}/>}
+        {spots.map(s => { const on = shown.some(e => e.slug === s.slug); return <g key={s.slug} className="chart-world" data-off={!on} data-here={s.slug === here} data-target={s.slug === target?.slug} style={{ '--project-accent': s.accent } as CSSProperties} onClick={() => on && choose(s.slug)}><circle className="chart-hit" cx={s.x} cy={s.z} r="2.6"/><circle className="chart-ring" cx={s.x} cy={s.z} r="2"/><circle className="chart-dot" cx={s.x} cy={s.z} r=".9"/></g>; })}
+      </svg><p className="mission-legend">{here ? <><i data-kind="here"/>You are here</> : null}<i data-kind="target"/>Selected</p></div>
+      <ul ref={list} className="mission-list" aria-label="Destinations">{shown.map(e => <li key={e.slug}><button type="button" data-slug={e.slug} aria-current={e.slug === here ? 'location' : undefined} aria-pressed={e.slug === target?.slug} style={{ '--project-accent': e.accent } as CSSProperties} onClick={() => choose(e.slug)} onDoubleClick={() => { close(); if (pathname === '/') travel(`#project-${e.slug}`); else router.push(`/#project-${e.slug}`); }}>{e.still ? <Image src={e.still} alt="" width={64} height={64}/> : <i aria-hidden="true"/>}<span>{e.name}<small>{e.slug === here ? 'You are here' : e.category}</small></span></button></li>)}{!shown.length && <li className="mission-none"><p>No project matches this search.</p><button type="button" className="quiet-link" onClick={() => { setQuery(''); setCourse('all'); }}>Show all worlds</button></li>}</ul>
+      {target && <section key={target.slug} className="mission-file" aria-label={`Destination: ${target.name}`} style={{ '--project-accent': target.accent } as CSSProperties}>
+        {target.still && <Image className="mission-still" src={target.still} alt="" width={320} height={320}/>}
+        <div className="mission-copy"><p className="mission-field">{target.category}</p><h3>{target.name}</h3><p className="mission-goal">{target.goal}</p><dl><div><dt>Status</dt><dd>{target.status}, {target.year}</dd></div><div className="mission-stack"><dt>Built with</dt><dd>{target.stack.slice(0, 4).join(', ')}</dd></div></dl>
+          <div className="mission-actions"><Link className="enter" href={`/#project-${target.slug}`} onClick={depart(target.slug)}><span>{target.slug === here && pathname === '/' ? 'Return to orbit' : 'Launch voyage'}</span></Link><Link className="quiet-link" href={`/work/${target.slug}`} onClick={close}>Open the case study</Link></div></div>
+      </section>}
+      <p className="sr-only" aria-live="polite">{shown.length} destinations shown{target ? `, ${target.name} selected` : ''}</p>
     </div></dialog>;
 }

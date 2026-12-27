@@ -1,5 +1,5 @@
-import { socialImage } from '@/lib/social-image';
-export const alt = 'Vincent Leguide — Building what comes next.';
-export const size = {width:1200,height:630};
-export const contentType = 'image/png';
-export default function Image() { return socialImage('Building what comes next.', 'From sustainable computing infrastructure to human-AI collective intelligence.'); }
+import { socialPicture } from '@/lib/social-picture';
+export const alt = 'The Odyssey, a spacecraft beside a blue world. Vincent Leguide: AI infrastructure, entrepreneurship, technology and innovation.';
+export const size = { width: 1200, height: 630 };
+export const contentType = 'image/jpeg';
+export default function Image() { return socialPicture('home', 'Vincent Leguide', 'AI infrastructure, entrepreneurship, technology & innovation'); }

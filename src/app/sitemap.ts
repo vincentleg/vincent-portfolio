@@ -1,3 +1,5 @@
 import type { MetadataRoute } from 'next';
 import { projects, siteOrigin } from '@/lib/projects';
-export default function sitemap(): MetadataRoute.Sitemap { return ['', '/work', '/about', ...projects.map(p => `/work/${p.slug}`)].map(path => ({url:`${siteOrigin}${path}`,lastModified:new Date('2026-10-08'),changeFrequency:'monthly',priority:path === '' ? 1 : .8})); }
+/** Date of the last editorial change. Update it with the content, not with each deployment. */
+const revised = new Date('2026-12-27');
+export default function sitemap(): MetadataRoute.Sitemap { return ['', '/profile', '/about', '/work', ...projects.map(p => `/work/${p.slug}`)].map(path => ({ url: `${siteOrigin}${path}`, lastModified: revised })); }

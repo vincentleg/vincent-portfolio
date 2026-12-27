@@ -3,21 +3,26 @@ import localFont from 'next/font/local';
 import '@fontsource/instrument-serif/400.css';
 import '@fontsource/instrument-serif/400-italic.css';
 import './globals.css';
+import './mission.css';
 import { Header, Footer } from '@/components/chrome';
 import { StarChart } from '@/components/star-chart';
 import { ScrollMotion } from '@/components/motion';
 import { projects, siteOrigin } from '@/lib/projects';
+import { Signals } from '@/components/signals';
+import { blueprintOf, courseOf } from '@/lib/blueprints';
 import { UniverseCanvas } from '@/universe/canvas';
+import { locateScript } from '@/universe/locate';
 import { stillOf } from '@/universe/stills';
 const archivo = localFont({ src: '../fonts/archivo-latin-standard-normal.woff2', weight: '100 900', declarations: [{ prop: 'font-stretch', value: '62% 125%' }], variable: '--font-archivo', display: 'swap' });
 export const metadata: Metadata = {
-  metadataBase: new URL(siteOrigin), title: { default: 'Vincent Leguide — The Builder’s Universe', template: '%s — Vincent Leguide' },
+  metadataBase: new URL(siteOrigin), title: { default: 'Vincent Leguide — AI Infrastructure, Entrepreneurship & Technology', template: '%s — Vincent Leguide' },
   description: 'Vincent Leguide is a French entrepreneur and technology professional whose work runs from sustainable computing infrastructure to Silicon Valley business development and CORE. Explore his story and his projects.',
-  icons: { icon: '/icon.svg' }, openGraph: { type: 'website', locale: 'en_US', siteName: 'Vincent Leguide', title: 'Building what comes next.', description: 'AI, technology and entrepreneurship: the story and projects of Vincent Leguide.', images: ['/opengraph-image'] }, twitter: { card: 'summary_large_image', images: ['/opengraph-image'] }
+  icons: { icon: '/icon.svg' }, openGraph: { type: 'website', locale: 'en_US', siteName: 'Vincent Leguide', title: 'Vincent Leguide — AI Infrastructure, Entrepreneurship & Technology', description: 'From sustainable data centers to Silicon Valley, and now CORE. Explore the projects as worlds, or read the profile in two minutes.' }, twitter: { card: 'summary_large_image' }
 };
 export const viewport: Viewport = { themeColor: '#03050a', viewportFit: 'cover' };
 const destinations = projects.map(({ slug, name, accent, category }) => ({ slug, name, accent, category }));
-const chart = projects.map(({ slug, name, accent, category }) => ({ slug, name, accent, category, still: stillOf(slug) }));
+const chart = projects.map(p => ({ slug: p.slug, name: p.name, accent: p.accent, category: p.category, still: stillOf(p.slug), goal: blueprintOf(p.slug)?.goal ?? p.hook, status: p.status, year: p.date.slice(0, 4), stack: p.stack, course: courseOf(p) }));
+const locate = locateScript(projects.map(p => p.slug));
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={archivo.variable}><body id="top"><a className="skip-link" href="#main">Skip to content</a><UniverseCanvas destinations={destinations}/><Header/><main id="main">{children}</main><Footer/><StarChart entries={chart}/><ScrollMotion/></body></html>;
+  return <html lang="en" className={archivo.variable} suppressHydrationWarning><body id="top"><script dangerouslySetInnerHTML={{ __html: locate }}/><a className="skip-link" href="#main">Skip to content</a><UniverseCanvas destinations={destinations}/><Header/><main id="main">{children}</main><Footer/><StarChart entries={chart}/><ScrollMotion/>{process.env.NEXT_PUBLIC_SIGNALS_URL && <Signals/>}</body></html>;
 }
