@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { groups, projects } from '../src/lib/projects';
+import { groups, pausedProjects, projects } from '../src/lib/projects';
 import { storyOf, wordCount } from '../src/lib/stories';
 import { biography, chapters, convictions, fields, journey, positioning, recognition, contributions } from '../src/lib/profile';
 const real = projects.filter(p => !p.slug.startsWith('fixture-project-'));
@@ -68,4 +68,16 @@ test('scrolling a page leaves nothing hidden', async ({ page }) => {
     await page.goto(route); await page.waitForTimeout(500); await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += innerHeight * .6) { scrollTo({ top: y, behavior: 'instant' }); await new Promise(r => setTimeout(r, 130)); } }); await page.waitForTimeout(1600);
     expect(await page.locator('[data-rise],[data-lines]').evaluateAll(all => all.filter(e => Number(getComputedStyle(e).opacity) < 1 || (getComputedStyle(e).clipPath !== 'none')).map(e => e.textContent?.slice(0, 40)))).toEqual([]);
   }
+});
+
+test('paused projects: absent everywhere, and their old links lead somewhere sensible', async ({ page, request }) => {
+  test.skip(!pausedProjects.length, 'No project is paused.');
+  const sitemap = await (await request.get('/sitemap.xml')).text(), scripts = new Set<string>();
+  for (const p of pausedProjects) { expect((await request.get(`/work/${p.slug}`)).status()).toBe(404); expect(sitemap).not.toContain(p.slug); }
+  for (const route of routes) {
+    const html = await (await request.get(route)).text(); for (const [, src] of html.matchAll(/src="(\/_next\/[^"]+\.js)"/g)) scripts.add(src);
+    for (const p of pausedProjects) { expect(html.includes(p.name), `${route} names ${p.name}`).toBeFalsy(); expect(html.includes(p.slug), `${route} links ${p.slug}`).toBeFalsy(); }
+  }
+  for (const src of scripts) { const code = await (await request.get(src)).text(); for (const p of pausedProjects) expect(code.includes(p.name) || code.includes(storyOf(p).pitch), `${src} carries ${p.name}`).toBeFalsy(); }
+  for (const p of pausedProjects) { await page.goto('about:blank'); await page.goto(`/#project-${p.slug}`); await expect(page.locator('.stage')).toHaveAttribute('data-kind', 'threshold'); await expect(page.locator('.stage a[href^="#project-"]')).toHaveCount(projects.length); }
 });

@@ -61,3 +61,7 @@ Each case study has a Verification Ledger in `src/lib/projects.ts`; preserve the
 | Handshake | Public preview and supplied screenshots only; the repository holds a short README |
 
 Never published: private application documents, addresses, phone numbers, salaries, client or revenue figures.
+
+## Pausing a project
+
+Set `paused: true` on its entry in `src/lib/projects.ts`. It leaves the galaxy, the star chart, every list, previous and next links, its page (404) and the sitemap; counts and planet positions are recomputed. Its texts, media, planet and diagram stay in the code. Remove the line to restore it. Paused since December 27, 2026: Responsive Utility.

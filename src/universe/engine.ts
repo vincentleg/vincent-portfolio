@@ -126,7 +126,7 @@ export class UniverseEngine {
   // ---- where the ship goes ------------------------------------------------------------------------------------
   private galaxyPose() {
     const portrait = this.portrait!, elevation = portrait ? .98 : .46, fov = portrait ? 44 : 38, probe = new THREE.PerspectiveCamera(fov, 1, .1, 400);
-    const side = portrait ? 50 : Math.min(110, this.width * .09), short = this.height < 500, top = short ? 78 : 112, bottom = portrait ? 150 : short ? 70 : 138, room = [2 - side * 4 / this.width, 2 - (top + bottom) * 2 / this.height], centre = (bottom - top) / this.height;
+    const side = portrait ? 50 : Math.min(110, this.width * .09), short = this.height < 500, top = short ? 78 : 112, bottom = portrait ? Math.max(150, this.height * .205) : short ? 70 : 138, room = [2 - side * 4 / this.width, 2 - (top + bottom) * 2 / this.height], centre = (bottom - top) / this.height;
     probe.aspect = this.width / this.height; const direction = new THREE.Vector3(0, Math.sin(elevation), Math.cos(elevation)), v = new THREE.Vector3(), result = pose(); result.fov = fov; result.eye = portrait ? .08 : .1;
     for (let distance = 18; distance < 400; distance *= 1.03) {
       probe.position.copy(direction).multiplyScalar(distance); probe.lookAt(0, 0, 0); probe.updateProjectionMatrix(); probe.updateMatrixWorld();

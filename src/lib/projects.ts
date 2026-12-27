@@ -7,6 +7,8 @@ export type Project = {
   group: ProjectGroup;
   /** ISO year-month used for chronological ordering. */
   date: string;
+  /** Takes the project off the site (galaxy, star chart, lists, page, sitemap) while keeping all its content. Remove the line to bring it back. */
+  paused?: boolean;
   /** Shown in the homepage index. */
   featured?: boolean;
   /** Meaningful connections only; rendered as constellation edges (symmetric). */
@@ -59,6 +61,7 @@ const entries: Project[] = [
   },
   {
     slug: 'responsive-utility', name: 'Responsive Utility',
+    paused: true,
     group: 'Web & commerce', date: '2026-12', featured: true,
     category: 'Energy & deeptech web experience', status: 'Live site · professional project', accent: '#97d9c3', sourceReview: 'December 26, 2026',
     hook: 'Predict. Simulate. Protect.',
@@ -305,14 +308,16 @@ const entries: Project[] = [
 ];
 // Test-only scale fixtures. NEXT_PUBLIC_PORTFOLIO_FIXTURES is never set in deployed environments.
 const fixtureTarget = Number(process.env.NEXT_PUBLIC_PORTFOLIO_FIXTURES || 0);
-const all = fixtureTarget > entries.length ? [...entries, ...fixtureProjects(fixtureTarget - entries.length)] : entries;
+const active = entries.filter(p => !p.paused);
+/** Kept in the code, absent from the site. */
+export const pausedProjects = entries.filter(p => p.paused);
+const all = fixtureTarget > active.length ? [...active, ...fixtureProjects(fixtureTarget - active.length)] : active;
 /** Display order: as authored. Numbers are derived, never hand-maintained. */
 export const projects: NumberedProject[] = all.map((p, i) => ({ ...p, number: String(i + 1).padStart(2, '0') }));
 // Authored order sets priority. The hero progressively explores the complete catalogue.
 export const featuredProjects = projects;
 export const orbitProjects = projects;
 export const groups = [...new Set(projects.map(p => p.group))];
-export const byDate = (order: 'newest' | 'oldest' = 'newest') => [...projects].sort((a, b) => (order === 'newest' ? -1 : 1) * a.date.localeCompare(b.date) || a.number.localeCompare(b.number));
 /** Symmetric, de-duplicated relationship edges between existing projects. */
 export const relations = (() => { const seen = new Map<string, { a: string; b: string; reason: string }>(); for (const p of projects) for (const r of p.related ?? []) { if (!projects.some(q => q.slug === r.slug)) continue; const key = [p.slug, r.slug].sort().join('|'); if (!seen.has(key)) seen.set(key, { a: p.slug, b: r.slug, reason: r.reason }); } return [...seen.values()]; })();
 export const relationsOf = (slug: string) => relations.filter(r => r.a === slug || r.b === slug).map(r => ({ slug: r.a === slug ? r.b : r.a, reason: r.reason }));
