@@ -225,7 +225,7 @@ const stories: Record<string, Story> = {
   },
   'notebook-from-the-valley': {
     pitch: 'My independent notes on the technology, people and infrastructure behind Silicon Valley.',
-    brief: 'I started Notebook from the Valley to write down what I was seeing in California while it was still fresh. The publication covers companies, conferences and founders, but it keeps returning to what lies underneath: chips, energy, data centers and the physical side of intelligence. Twenty-five articles were published between January and June 2026.',
+    brief: 'I started Notebook from the Valley to write down what I was seeing in California while it was still fresh. The publication covers companies, conferences and founders, but it keeps returning to what lies underneath: chips, energy, data centers and the physical side of intelligence.',
     role: 'Founder, writer and editor',
     distinctive: 'Notes on technology from someone who has worked close to the machines underneath.',
     overview: [

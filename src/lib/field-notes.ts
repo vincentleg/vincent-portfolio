@@ -14,6 +14,6 @@ export const fieldNotes: { title: string; note: string; items: FieldNote[] }[] =
     { event: 'Decision-Grade AI hackathon', where: 'Stanford', role: 'Participant', text: 'A gateway that refuses to finalize unsupported AI claims.', link: { label: 'PLOT TWIST', href: '/work/plot-twist' } },
     { event: 'Harness Engineering hackathon', where: 'San Francisco Tech Week', role: 'Participant', text: 'A test bench that attacks payment recovery policies.', link: { label: 'RED QUEEN', href: '/work/red-queen' } },
     { event: 'Cyberdefense hackathon', where: 'San Francisco', role: 'Participant', text: 'A containment drill for AI agents, with real isolation tests.', link: { label: 'ESCAPE ROOM', href: '/work/escape-room' } },
-    { event: 'AI commerce hackathon', where: 'San Francisco area', role: 'Participant', text: 'A way to decide when an ordering agent must ask first.', link: { label: 'Intent Firewall', href: '/work/intent-firewall' } },
+    { event: 'AI commerce hackathon', where: 'October 2026', role: 'Participant', text: 'A way to decide when an ordering agent must ask first.', link: { label: 'Intent Firewall', href: '/work/intent-firewall' } },
   ] },
 ];

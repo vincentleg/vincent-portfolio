@@ -43,7 +43,7 @@ function follow() {
   else if (at !== lastPlace && !flying) chime([740], 0, .025, .25); lastPlace = at;
 }
 /** Called from a click, as browsers require. */
-export async function soundOn(all: Record<string, string>) { names = all; rig ??= build(); voices(); await rig.context.resume(); rig.master.gain.setTargetAtTime(.8, rig.context.currentTime, .5); last = 'idle'; lastBound = null; lastPlace = JSON.stringify(getUniverse().place); settle(getUniverse().phase); unsubscribe(); unsubscribe = subscribeUniverse(follow); chime([523, 784]); }
+export async function soundOn(all: Record<string, string>) { names = all; rig ??= build(); voices(); const at = getUniverse(); last = at.phase; lastBound = at.bound; lastPlace = JSON.stringify(at.place); await rig.context.resume(); rig.master.gain.setTargetAtTime(.8, rig.context.currentTime, .5); settle(getUniverse().phase); unsubscribe(); unsubscribe = subscribeUniverse(follow); chime([523, 784]); /* The visitor may have left while the audio was waking up. */ follow(); }
 export function soundOff() { unsubscribe(); unsubscribe = () => {}; hush(); if (!rig) return; const { context, master } = rig; master.gain.setTargetAtTime(0, context.currentTime, .12); window.setTimeout(() => { if (!getUniverse().sound) void context.suspend(); }, 700); }
 /** A hidden tab is a silent tab. */
 export function soundPause(hidden: boolean) { if (!rig || !getUniverse().sound) return; if (hidden) { hush(); void rig.context.suspend(); } else void rig.context.resume(); }
