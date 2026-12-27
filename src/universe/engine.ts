@@ -155,7 +155,9 @@ export class UniverseEngine {
     };
     const together = async () => {
       bundled = true; const all = await loadBundle(this.renderer, step).catch(() => null); if (!all) return; if (!alive()) { all.worlds.forEach(m => m.dispose()); all.weather.dispose(); return; } if (this.weather) all.weather.dispose(); else swapWeather(all.weather);
-      await Promise.all(this.sites.map(({ slug, identity, planet }) => { const maps = all.worlds.get(slug); all.worlds.delete(slug); if (!maps) return; if (planet) { maps.dispose(); return; } return reveal(slug, identity, maps, true); })); all.worlds.forEach(m => m.dispose());
+      // One world per frame. A graphics card compiles them side by side; without one they must take turns, or the page would freeze.
+      const pending: Promise<void>[] = []; for (const { slug, identity } of [...this.sites]) { const maps = all.worlds.get(slug); if (!maps) continue; if (!await step()) break; all.worlds.delete(slug); if (this.sites.find(s => s.slug === slug)?.planet) { maps.dispose(); continue; } const one = reveal(slug, identity, maps, true); if (this.software) await one; else pending.push(one); }
+      await Promise.all(pending); all.worlds.forEach(m => m.dispose());
     };
     const dress = async () => {
       dressed = true; const { sky } = this, full = sky.sharpen(alive, t => this.renderer.initTexture(t)).then(() => this.invalidate()), gas = await loadStrip('nebula', this.settings.wideTextures ? 512 : 256, 1, this.renderer, step).catch(() => null);
@@ -169,7 +171,7 @@ export class UniverseEngine {
       if (here?.planet && !bundled) { await together(); continue; }
       const target = here && (!here.planet || here.coarse || (this.settings.mapNear > this.settings.map && !here.near)) ? here : this.sites.find(s => !s.planet);
       if (!target && !dressed) { await dress(); continue; } if (!target && !clear) { await clouds(); continue; }
-      const next = target ?? this.sites.find(s => s.coarse); if (!next) { if (!await step()) return; continue; }
+      const next = target ?? (this.software ? undefined : this.sites.find(s => s.coarse)); if (!next) { if (!await step()) return; continue; }
       const { slug, identity } = next, near = !!next.planet && !next.coarse, maps = await this.maps(slug, identity, near ? this.settings.mapNear : this.settings.map, step); if (!maps) return; const site = this.sites.find(s => s.slug === slug); if (!site || !alive()) { maps.dispose(); continue; }
       if (near) { for (const other of this.sites) if (other !== site && other.near) { if (other.maps) other.planet?.setMaps(other.maps); other.near?.dispose(); other.near = null; } site.near = maps; site.planet!.setMaps(maps); this.reflectedFor = ''; this.invalidate(); continue; }
       if (site.planet) { const old = site.maps; site.maps = maps; site.coarse = false; if (!site.near) site.planet.setMaps(maps); old?.dispose(); if (slug === this.wanted()) this.reflectedFor = ''; this.invalidate(); continue; }

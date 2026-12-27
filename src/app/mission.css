@@ -62,3 +62,5 @@
 @media(min-aspect-ratio:86/100){.stage[data-kind=focus][data-flat=false] .arrival:before{content:'';position:absolute;z-index:-1;inset:0 -14% 0 0;background:linear-gradient(90deg,rgba(5,7,10,.86),rgba(5,7,10,.62) 58%,transparent);pointer-events:none}.stage[data-kind=focus][data-view=deck] :is(.arrival-story,.arrival-file>a){display:none}.stage[data-kind=focus][data-view=deck] .arrival:before{opacity:.45}}
 /* On very wide screens the outer margin grows; it belongs on the outside only. */
 @media(min-width:1700px){.case-neighbours a{padding-right:40px}.case-neighbours a+a{padding:26px var(--edge) 26px 40px}}
+/* While the galaxy is on its way, this line is what there is to read. */
+@media(max-width:760px){[data-at=galaxy]:not([data-universe=ready]) .galaxy-foot p{font-size:19px;line-height:1.4}}

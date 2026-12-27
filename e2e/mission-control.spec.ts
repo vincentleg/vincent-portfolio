@@ -51,13 +51,16 @@ test('the profile answers the essential questions on one page', async ({ page })
   await page.goto('/profile'); for (const name of ['Experience', 'Expertise, and where it comes from', 'Selected projects', 'Recognition and education']) await expect(page.getByRole('heading', { name })).toBeVisible(); for (const href of await page.locator('.brief a[href^="/"]').evaluateAll(all => all.map(a => a.getAttribute('href')!))) { const [path, id] = href.split('#'), answer = await page.request.get(path); expect(answer.status(), href).toBe(200); if (id) expect(await answer.text(), href).toContain(`id="${id}"`); }
 });
 test('the galaxy is complete before its details have arrived, and still completes without the shared picture', async ({ page }) => {
+  test.setTimeout(120000);
   // Everything heavy is held back, as on a poor connection: only the small picture of all the worlds gets through.
   await page.addInitScript(() => localStorage.setItem('universe-quality', 'lite')); let held = true; const waiting: (() => void)[] = [];
   await page.route(/planets\/(?!all-).*\.avif|\.glb|milky-way-(2048|4096)/, async route => { if (held) await new Promise<void>(done => waiting.push(done)); await route.continue().catch(() => {}); });
   type Lab = { __universe?: { ready: boolean; sites: { slug: string; planet: unknown; coarse: boolean }[] } }; const worlds = (fine = false) => page.evaluate(fine => { const u = (window as unknown as Lab).__universe; return u?.ready ? u.sites.filter(s => s.planet && (!fine || !s.coarse)).length : -1; }, fine);
   const drawn = projects.filter(p => bundle.slugs.includes(p.slug)).length; test.skip(drawn !== projects.length, 'Fixture projects have no painted world.');
   await page.goto('/#galaxy'); await expect.poll(() => worlds(), { timeout: 30000 }).toBe(projects.length); expect(await worlds(true)).toBe(0); await expect(page.locator('.orbit-name[data-placed]')).toHaveCount(projects.length);
-  held = false; waiting.forEach(go => go()); await expect.poll(() => worlds(true), { timeout: 45000 }).toBe(projects.length);
+  held = false; waiting.forEach(go => go()); const software = await page.evaluate(() => (window as unknown as { __universe: { software: boolean } }).__universe.software);
+  // Without a graphics card only the world being visited is sharpened; with one, all of them are.
+  if (software) { const { slug } = projects[1]; await page.evaluate(s => { history.pushState(history.state, '', `/#project-${s}`); dispatchEvent(new Event('universe:travel')); }, slug); await expect.poll(() => page.evaluate(s => (window as unknown as Lab).__universe!.sites.find(x => x.slug === s)!.coarse, slug), { timeout: 45000 }).toBe(false); } else await expect.poll(() => worlds(true), { timeout: 45000 }).toBe(projects.length);
   await page.goto('about:blank'); await page.route(/planets\/all-/, route => route.abort()); await page.goto('/#galaxy'); await expect.poll(() => worlds(), { timeout: 45000 }).toBe(projects.length);
 });
 test('Mission Control opens from plain HTML, before any script has arrived', async ({ page }) => {
