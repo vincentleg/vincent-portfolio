@@ -48,7 +48,7 @@ test('pages read without JavaScript', async ({ browser }) => {
   for (const route of ['/', '/profile', '/about', '/work', '/work/core']) { await page.goto(route); await expect(page.locator('h1').first(), route).toBeVisible(); const hidden = await page.locator('main p, main h2, main h3').evaluateAll(all => all.filter(e => !e.closest('.stage') && getComputedStyle(e).opacity === '0').length); expect(hidden, route).toBe(0); } await context.close();
 });
 test('the profile answers the essential questions on one page', async ({ page }) => {
-  await page.goto('/profile'); for (const name of ['Experience', 'Expertise, and where it comes from', 'Selected projects', 'Recognition and education']) await expect(page.getByRole('heading', { name })).toBeVisible(); for (const href of await page.locator('.brief a[href^="/"]').evaluateAll(all => all.map(a => a.getAttribute('href')!))) { const [path, id] = href.split('#'), answer = await page.request.get(path); expect(answer.status(), href).toBe(200); if (id) expect(await answer.text(), href).toContain(`id="${id}"`); }
+  await page.goto('/profile'); for (const name of ['Experience', 'Expertise, and where it comes from', 'Selected projects', 'Judging, fellowship and education']) await expect(page.getByRole('heading', { name })).toBeVisible(); for (const href of await page.locator('.brief a[href^="/"]').evaluateAll(all => all.map(a => a.getAttribute('href')!))) { const [path, id] = href.split('#'), answer = await page.request.get(path); expect(answer.status(), href).toBe(200); if (id) expect(await answer.text(), href).toContain(`id="${id}"`); }
 });
 test('the galaxy is complete before its details have arrived, and still completes without the shared picture', async ({ page }) => {
   test.setTimeout(120000);

@@ -128,7 +128,7 @@ test('from a project: planet, galaxy and home, and the galaxy remembers', async 
 });
 
 test('home: identity, recognition, and two ways in', async ({ page }) => {
-  await lite(page); await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vincent Leguide'); for (const text of ['CES Innovation Awards 2027, Judge', 'Globee Awards 2026, Innovation Judge', 'Climatebase Fellow']) await expect(page.getByText(text, { exact: true })).toBeInViewport();
+  await lite(page); await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vincent Leguide'); for (const text of ['CES Innovation Awards 2027, Judge', 'Globee Awards 2026, Innovation Judge', 'Climatebase Fellow']) await expect(page.locator('.threshold').getByText(text, { exact: true })).toBeInViewport();
   await expect(page.getByRole('link', { name: 'Explore the galaxy' })).toBeInViewport(); await page.locator('.threshold').getByRole('link', { name: 'About me' }).click(); await expect(page).toHaveURL(/\/about$/); await expect(page.locator('#recognition')).toBeAttached();
 });
 

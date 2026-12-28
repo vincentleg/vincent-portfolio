@@ -1,5 +1,5 @@
 /** Vincent's profile. Only confirmed facts: see docs/CONTENT-SOURCES.md, section V12.1. The former employers are described, never named. */
-export const fields = 'AI Infrastructure\u00a0· Entrepreneurship\u00a0· Technology\u00a0&\u00a0Innovation';
+export const fields = 'AI Infrastructure\u00a0· Sustainability\u00a0· Entrepreneurship\u00a0· Technology\u00a0Innovation';
 export const positioning = 'From sustainable computing infrastructure to Silicon Valley business development, I work at the intersection of technology, entrepreneurship, and the next generation of intelligent systems.';
 export const biography = [
   'I am a French entrepreneur and technology professional. My path runs from the machines that make computing possible to the people who bring new technology to market, and now to a venture of my own.',
@@ -13,6 +13,8 @@ export const journey: Moment[] = [
   { when: 'From 2021', title: 'Sustainable computing and immersion cooling', text: 'Technical design, visualization and technology marketing for more efficient data centers.', links: [{ label: 'Read chapter 01', href: '#infrastructure' }] },
   { when: 'August 2025', title: 'US Representative, Silicon Valley', text: 'Business development in San Francisco for a French company integrating professional computing solutions.', links: [{ label: 'Read chapter 02', href: '#silicon-valley' }] },
   { when: 'January 2026', title: 'Notebook from the Valley', text: 'First articles on AI, infrastructure and the people shaping them.', links: [{ label: 'Notebook from the Valley', href: '/work/notebook-from-the-valley' }] },
+  { when: 'August 2026', title: 'Selected as a CES Innovation Awards® judge', text: 'Technology Analyst & Innovation Judge for the 2027 edition, organized by the Consumer Technology Association.', links: [{ label: 'Read chapter 04', href: '#recognition' }] },
+  { when: 'September 2026', title: 'Two judging panels and a fellowship', text: 'Approximately 30 innovations reviewed for the CES Innovation Awards® and more than 50 submissions for the Globee® Awards for Innovation. The same month, I became a Climatebase Fellow.', links: [{ label: 'See the judging work', href: '#judging-globee' }] },
   { when: 'October 2026', title: 'A season of building', text: 'Hackathon prototypes around one question: how much can we let an AI agent do, and how do we keep it accountable?', links: [{ label: 'RED QUEEN', href: '/work/red-queen' }, { label: 'PLOT TWIST', href: '/work/plot-twist' }, { label: 'ESCAPE ROOM', href: '/work/escape-room' }] },
   { when: 'Now, and next', title: 'Founder of CORE', text: 'A shared 3D Earth where people and AI agents work on real problems together.', links: [{ label: 'CORE', href: '/work/core' }] },
 ];
@@ -62,11 +64,26 @@ export const chapters: Chapter[] = [
     links: [{ label: 'Discover CORE', href: '/work/core' }, { label: 'See all projects', href: '/work' }] },
 ];
 export type Recognition = { name: string; role: string; year: string; text: string; href?: string; link?: string };
-export const recognition: Recognition[] = [
-  { name: 'CES Innovation Awards', role: 'Innovation Judge', year: '2027', text: 'I took part in the official judging of the 2027 program, reviewing technology entries on the quality of their innovation, notably in energy, sustainability and emerging technologies.', href: 'https://cta.secure-platform.com/ces-judging-application/gallery?roundId=82014', link: 'Official list of 2027 judges' },
-  { name: 'Globee Awards', role: 'Innovation Judge', year: '2026', text: 'I evaluated entries submitted by companies to the 2026 program, comparing the substance of each innovation with the way it was presented.' },
-  { name: 'Climatebase Fellowship', role: 'Selected Fellow', year: '2026', text: 'I joined a professional community working on climate innovation, which extends my interest in energy, infrastructure and the technologies of transition.' },
+/** A judging mandate: what was reviewed, for whom and when. Entries, companies and scores are confidential and never appear. */
+export type Judging = Recognition & { id: string; organizer: string; before?: string; figure: string; counted: string; more: string; facts: { label: string; value: string }[]; brought: string[]; also?: { href: string; label: string } };
+export const judging: Judging[] = [
+  { id: 'ces', name: 'CES Innovation Awards® 2027', organizer: 'Consumer Technology Association (CTA)', role: 'Technology Analyst & Innovation Judge', year: '2027', before: 'Approximately', figure: '30', counted: 'innovations reviewed',
+    text: 'Selected in August 2026 to judge the CES Innovation Awards® 2027, I reviewed approximately 30 technological innovations in September 2026.',
+    more: 'I assessed engineering, product functionality, design, technological differentiation and innovation potential, drawing on my work in sustainable computing infrastructure, energy transition, artificial intelligence and hardware.',
+    facts: [{ label: 'Organizer', value: 'Consumer Technology Association (CTA)' }, { label: 'Edition', value: '2027' }, { label: 'Selected', value: 'August 2026' }, { label: 'Reviews', value: 'September 2026' }, { label: 'Scope', value: 'International technology innovation' }],
+    brought: ['Energy Transition & Sustainability', 'Artificial Intelligence', 'Hardware & Computing Infrastructure', 'Sustainable Computing', 'Energy Efficiency', 'Emerging Technologies'], href: 'https://www.ces.tech/innovation-awards/', link: 'CES Innovation Awards' },
+  { id: 'globee', name: 'Globee® Awards for Innovation 2026', organizer: 'Globee® Awards', role: 'Innovation Judge', year: '2026', figure: '50+', counted: 'innovation submissions reviewed',
+    text: 'As a judge for the 2026 Globee® Awards for Innovation, I contributed to the evaluation of more than 50 submissions.',
+    more: 'For each one, I weighed the significance of the achievement, its innovation potential, the results and impact it demonstrated, and the quality of the supporting evidence. My background in technology, artificial intelligence and sustainable infrastructure informed that reading.',
+    facts: [{ label: 'Organizer', value: 'Globee® Awards' }, { label: 'Edition', value: '2026' }, { label: 'Reviews', value: 'September 2026' }, { label: 'Certificate', value: 'Judging achievement, October 2026' }],
+    brought: [], href: 'https://globeeawards.com/innovation/', link: 'Globee Awards for Innovation', also: { href: 'https://globeeawards.com/innovation/judges/', label: 'Judging panel' } },
 ];
+/** Judges admitted to the Globee program, for the whole program and not for one person. */
+export const intake = { approved: 312, received: 887 };
+export const fellowship: Recognition = { name: 'Climatebase Fellowship', role: 'Climatebase Fellow', year: '2026', text: 'I became a Climatebase Fellow in September 2026, joining a professional community working on climate innovation. It extends my work on energy, infrastructure and the technologies of the transition.' };
+/** A professional listing. Not an award, a certification or a competitive selection. */
+export const directory: Recognition & { areas: string[] } = { name: 'Experts in Sustainability', role: 'Listed Sustainability Expert', year: 'Professional directory', text: 'I am listed in this international professional directory, which connects organizations with people working across sustainability, energy transition and environmental innovation.', areas: ['Sustainable AI Infrastructure', 'Energy Efficiency', 'Sustainable Computing', 'Data Center Technologies', 'Immersion Cooling', 'Energy Transition'], href: 'https://expertsinsustainability.com/expert/vincent-leguide/', link: 'Public profile' };
+export const recognition: Recognition[] = [...judging, fellowship];
 export const contributions: Recognition[] = [
   { name: 'Model United Nations', role: 'Participant, Paris', year: '2024', text: 'A diplomatic simulation held in a setting connected to UNESCO: representing a position, negotiating, and finding words that others can accept.' },
   { name: 'Silicon Valley ecosystem', role: 'Attendee and builder', year: '2025–2026', text: 'NVIDIA GTC, CES, AI and startup events, and several hackathons. Each one is listed, with my role, in the field notes above.' },

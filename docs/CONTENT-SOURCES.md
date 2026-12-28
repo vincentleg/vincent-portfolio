@@ -48,8 +48,8 @@ Each case study has a Verification Ledger in `src/lib/projects.ts`; preserve the
 | Statement | Basis |
 | --- | --- |
 | CES Innovation Awards 2027 judge | Name found on the official judges gallery (cta.secure-platform.com, round 82014) on December 27, 2026 |
-| Globee Awards 2026 judge | Vincent's statement. Not found on the 21 public judge pages checked. The "more than fifty entries" figure is therefore not published |
-| Climatebase Fellow, 2026 | Vincent's statement. Start date conflicts between documents, so only the year is shown |
+| Globee Awards 2026 judge | Vincent's statement. Not found on the 21 public judge pages checked. The figure of more than 50 submissions was confirmed by Vincent on December 28, 2026 |
+| Climatebase Fellow, 2026 | Vincent's statement. September 2026, confirmed by Vincent on December 28, 2026 |
 | Model United Nations, Paris, 2024 | Vincent's statement. Presented as a simulation |
 | US Representative and Business Developer for a French technology integrator, August 2025 to December 2026 | Vincent's statement. The company is deliberately not named |
 | Nearly five years in sustainable computing and immersion cooling: tank concepts, 2D and 3D visualization, marketing, partnerships | Vincent's statement; the start year comes from the résumé. Presented as contributions, not as lead engineering or invention |
@@ -71,3 +71,14 @@ Set `paused: true` on its entry in `src/lib/projects.ts`. It leaves the galaxy, 
 - Field notes: NVIDIA GTC, attendance stated in the first person in the articles of April 3 and May 30, 2026. CES, stated in the article of April 3, 2026. Apple Park, article of April 15, 2026. Hackathons, project repositories. Google I/O and Dell Technologies World were removed on December 27, 2026: the same April article mentions both, but it already describes Google I/O 2026, so its dates do not hold together. They can return with a badge, an invitation or a dated photograph.
 - Notebook from the Valley: the public feed holds 26 entries, one with placeholder text. The site no longer states a count.
 - Globee Awards, Climatebase, MBA: unchanged, based on Vincent's statements.
+
+## V14.2: judging and contributions (December 28, 2026)
+
+All of it comes from Vincent's brief of that day: CES Innovation Awards® 2027 (selected August 2026, approximately 30 innovations reviewed in September 2026), Globee® Awards for Innovation 2026 (more than 50 submissions, 312 of 887 judge applications approved across the program, certificate in October 2026), Climatebase Fellow since September 2026. The Experts in Sustainability profile was opened on that date.
+
+- Vincent judged these programs, and is never presented as a winner of either.
+- Fields of expertise are labelled as his own, not as official judging categories.
+- Nothing about entries, companies, scores or private judging platforms is published.
+- Experts in Sustainability is a professional listing, not an award, a certification or a competitive selection.
+- No logos: CTA requires written permission for its marks, and no Globee policy for judges was found.
+

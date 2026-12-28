@@ -7,16 +7,16 @@ import { Meridian } from '@/components/about/meridian';
 import { Strata } from '@/components/about/strata';
 import { FieldNotes } from '@/components/field-notes';
 import { Out } from '@/components/out';
-import { ContributionList } from '@/components/recognition';
+import { Affiliations, ContributionList, JudgingWork } from '@/components/recognition';
 import { Letters } from '@/components/type';
 import { WorldStill } from '@/components/world-still';
 import { expertise } from '@/lib/expertise';
-import { biography, chapters, convictions, fields, journey, positioning, recognition, type Chapter } from '@/lib/profile';
+import { biography, chapters, convictions, fields, journey, positioning, type Chapter } from '@/lib/profile';
 import { projects } from '@/lib/projects';
 import { graph, profileSchema } from '@/lib/schema';
 import cutout from '../../../public/media/vincent-cutout.webp';
 import portrait from '../../../public/media/vincent-portrait.png';
-const description = 'Vincent Leguide’s path: sustainable data centers and immersion cooling, business development in Silicon Valley, and CORE, a venture in human-AI collective intelligence.';
+const description = 'Vincent Leguide’s path: sustainable data centers, Silicon Valley, CORE, and innovation judging for the CES Innovation Awards 2027 and the Globee Awards 2026.';
 export const metadata: Metadata = { alternates: { canonical: '/about' }, title: 'About: From Data Centers to Silicon Valley and CORE', description, openGraph: { url: '/about', title: 'About Vincent Leguide', description } };
 const [infrastructure, valley, vision] = chapters, core = projects.find(p => p.slug === 'core');
 const Opening = ({ c, lines = '' }: { c: Chapter; lines?: string }) => <header className="act-head"><p className="act-number">Chapter {c.number}</p><h2 id={`${c.id}-title`} data-lines={lines}>{c.title}</h2><p className="act-role">{c.role}<span>{c.when}</span></p></header>;
@@ -39,8 +39,8 @@ export default function About() {
       {core?.image && <figure className="core-screen" data-tilt><Image src={core.image} alt={core.imageAlt ?? ''} width={1600} height={1000} sizes="(max-width: 760px) 100vw, 1200px"/><figcaption>{core.caption}</figcaption></figure>}
       <Areas c={vision}/><div className="act-close"><p data-scrub>{vision.closing}</p><p className="act-links">{vision.links?.map((l, i) => <Link key={l.href} className={i ? 'quiet-link' : 'enter'} href={l.href}><span>{l.label}</span></Link>)}</p></div></section>
     <section id="expertise" className="ground" aria-labelledby="expertise-title"><header><h2 id="expertise-title" data-lines>What I know, layer by layer</h2><p data-rise>From the machines at the bottom to the products at the top. Each layer leads to the work behind it.</p></header><Strata skills={expertise}/></section>
-    <section id="recognition" className="honour-hall" aria-labelledby="recognition-title"><header><p className="act-number">Chapter 04</p><h2 id="recognition-title" data-lines>Recognition &amp; contributions</h2><p data-rise>Evaluating the work of others is one of the best ways to understand where technology is going.</p></header>
-      <ol className="plates">{recognition.map(r => <li key={r.name} data-rise><p className="plate-year">{r.year}</p><h3>{r.name}</h3><p className="plate-role">{r.role}</p><p>{r.text}</p>{r.href && <Out href={r.href}>{r.link}</Out>}</li>)}</ol><ContributionList/></section>
+    <section id="recognition" className="honour-hall" aria-labelledby="recognition-title"><header><p className="act-number">Chapter 04</p><h2 id="recognition-title" data-lines>Innovation judging &amp; industry contributions</h2><p data-rise>Evaluating the work of others is one of the best ways to understand where technology is going.</p></header>
+      <JudgingWork/><Affiliations/><ContributionList/></section>
     <section id="drive" className="creed" aria-labelledby="drive-title"><div className="creed-portrait" data-unveil><Image src={portrait} alt="" sizes="(max-width: 1000px) 100vw, 42vw"/></div>
       <div className="creed-text"><p className="act-number">Chapter 05</p><h2 id="drive-title" data-lines>What drives me</h2><p data-rise>Personal convictions, formed by the work above and open to being challenged.</p><ol>{convictions.map(c => <li key={c.title} data-rise><h3>{c.title}</h3><p>{c.text}</p></li>)}</ol><Link className="enter" href="/#galaxy"><span>Explore the galaxy</span></Link></div></section>
   </div>;
