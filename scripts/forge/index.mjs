@@ -1,6 +1,7 @@
-// node scripts/forge/index.mjs [ship|rocks|bridge|pilot] — rebuilds public/universe/models.
+// node scripts/forge/index.mjs [ship|plating|rocks|bridge|pilot] — rebuilds public/universe/models.
 import { existsSync } from 'node:fs';
 const want = process.argv.slice(2), all = !want.length, run = n => all || want.includes(n);
-if (run('ship')) { const { forgeShip } = await import('./ship.mjs'); await forgeShip('ship', 1); await forgeShip('ship-low', .42); }
+if (run('ship')) { const { forgeShip, LEVELS } = await import('./ship.mjs'); for (const level of Object.keys(LEVELS)) if (!process.env.LEVEL || process.env.LEVEL === level) await forgeShip(level); }
+if (run('plating')) await (await import('./plating.mjs')).default();
 if (run('rocks')) await (await import('./rocks.mjs')).forgeRocks();
 for (const n of ['bridge', 'pilot']) if (run(n) && existsSync(new URL(`./${n}.mjs`, import.meta.url))) await (await import(`./${n}.mjs`)).default();

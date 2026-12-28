@@ -1,87 +1,24 @@
-// The Odyssey: a research vessel, not a warship. A split prow, an open spine, two spinning crescents where people live,
-// and a lantern drive whose light can be seen through its own cage. Ten units long; the bow points to -Z.
-import { THREE, Model, X, Y, Z, box, clamp, dip, flipFaces, grooved, hull, lerp, occlude, place, random, save, skin, smooth, strut, tube, v3 } from './kit.mjs';
+// The Odyssey, Aurora class. The form is sculpted in Blender (scripts/forge/aurora); this step takes its raw meshes, bakes occlusion and compresses them.
+// BLENDER=/path/to/Blender node scripts/forge/index.mjs ship       Set RAW=<folder> to reuse meshes already built.
+import { execFile } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { THREE, Model, occlude, save, simplify } from './kit.mjs';
+const blender = process.env.BLENDER ?? '/Applications/Blender.app/Contents/MacOS/Blender', here = path.dirname(fileURLToPath(import.meta.url));
+/** Name, quality, voxel, triangles of the bare hull, rays of occlusion, share of triangles kept, drift allowed. */
+export const LEVELS = { ship: [1, .022, 20000, 32, .5, .004], 'ship-low': [.4, .034, 7000, 24, .22, .014] };
 
-export async function forgeShip(name, q) {
-  const m = new Model(), rnd = random(41), S = n => Math.max(3, Math.round(n * q)), fine = q > .7, TILE = .62;
-  // ---- Prow: a pale upper shell floating over a dark lower hull, with a recessed gallery of light between them.
-  const deckW = t => .06 + .98 * Math.sin(clamp(t, 0, 1) ** .74 * Math.PI * .5) ** 1.05 * (1 - .62 * smooth(t, .66, 1)), deckH = t => .025 + .3 * Math.sin(clamp(t, 0, 1) ** .7 * Math.PI * .5) * (1 - .4 * smooth(t, .72, 1)), z = t => lerp(-5, -1.55, t), lift = t => .1 + .12 * smooth(t, 0, .7);
-  const seams = [.2, .31, .42, .53, .64, .75, .86];
-  m.add('body', 'ceramic', hull(grooved(0, 1, S(74), seams, .0045), S(84), t => { const d = dip(t, seams, .0045, .011); return { z: z(t), cy: lift(t), w: deckW(t) - d, h: deckH(t) - d, low: .05 + .03 * t, n: 2.25 }; }, { tile: TILE }), { crease: .5 });
-  m.add('body', 'graphite', hull(grooved(0, 1, S(54), [.3, .5, .7], .005), S(64), t => { const k = .12 + t * .88, d = dip(t, [.3, .5, .7], .005, .012); return { z: lerp(-4.62, -1.4, t), cy: -.03, w: deckW(k) * .83 - d, h: .05, low: .07 + .3 * Math.sin(t ** .8 * Math.PI) ** .8 + .1 * t - d, n: 2.5 }; }, { tile: TILE }));
-  // Gallery between the shells: glass, lit from within, and the ribs that hold it.
-  m.add('body', 'window', hull(Array.from({ length: S(50) + 1 }, (_, i) => i / S(50)), S(56), t => ({ z: lerp(-4.55, -1.7, t), cy: .055 + .02 * t, w: deckW(.13 + t * .8) * .9, h: .055, n: 3 }), { tile: .4 }));
-  for (let i = 0; i < S(46); i++) { const t = .1 + i / S(46) * .84, w = deckW(.13 + t * .8) * .9; for (const s of [-1, 1]) m.add('body', 'titanium', place(box(.02, .1, .009), [s * w * .995, .058, lerp(-4.55, -1.7, t)])); }
-  // Panoramic bridge: a lens of dark glass set into the crown of the prow.
-  const glassW = t => .42 * Math.sin(Math.PI * clamp(t, .001, .999)) ** .5, crown = t => { const k = lerp(.27, .63, t); return lift(k) + deckH(k); };
-  m.add('body', 'glass', hull(Array.from({ length: S(34) + 1 }, (_, i) => i / S(34)), S(40), t => ({ z: z(lerp(.27, .63, t)), cy: crown(t) - .035, w: glassW(t), h: .036 + .075 * Math.sin(Math.PI * clamp(t, .001, .999)) ** .6, n: 2.1 }), { tile: 1 }), { crease: 1 });
-  for (let i = 1; i < 8; i++) { const t = i / 8, a = []; for (let k = 0; k <= 14; k++) { const b = k / 14 * Math.PI; a.push(v3(Math.cos(b) * glassW(t) * 1.01, crown(t) - .035 + Math.sin(b) * (.04 + .075 * Math.sin(Math.PI * t) ** .6), z(lerp(.27, .63, t)))); } m.add('body', 'titanium', tube(a, .008, S(22), 5)); }
-  { const rim = []; for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2, t = .5 - Math.cos(a) * .5; rim.push(v3(Math.sign(Math.sin(a)) * glassW(t) * 1.02, crown(t) - .026, z(lerp(.27, .63, t)))); } m.add('body', 'gold', tube(rim, .0085, S(120), 5, true)); }
-  // Bow sensors under the prow.
-  for (let i = 0; i < 5; i++) m.add('body', 'titanium', place(new THREE.CylinderGeometry(.006, .012, .3 + i % 2 * .16, 6), [(i - 2) * .05, .02, -4.72 - (i % 2) * .05], [Math.PI / 2, 0, 0]));
-  m.add('body', 'titanium', place(new THREE.SphereGeometry(.15, S(28), S(14), 0, 6.283, Math.PI * .5, Math.PI * .5), [0, -.27, -3.55])); m.add('body', 'gold', place(new THREE.TorusGeometry(.152, .009, 5, S(40)), [0, -.27, -3.55], [Math.PI / 2, 0, 0]));
-  // Dorsal fairing carries the lines of the prow into the spine.
-  m.add('body', 'ceramic', hull(grooved(0, 1, S(26), [.35, .7], .01), S(36), t => ({ z: lerp(-1.95, -.62, t), cy: .13 - .1 * t, w: lerp(.46, .2, smooth(t, 0, 1)) - dip(t, [.35, .7], .01, .01), h: lerp(.26, .19, t) - dip(t, [.35, .7], .01, .01), n: 2.3 }), { tile: TILE }));
-
-  // ---- Spine: a pressure tube inside an open truss, with its tanks and service lines left visible.
-  m.add('body', 'graphite', hull([0, 1], S(28), t => ({ z: lerp(-1.6, 3.4, t), cy: 0, w: .115, h: .115 }), { tile: TILE }));
-  const corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([x, y]) => v3(x * .215, y * .215, 0)), frames = 17, at = i => lerp(-1.1, 3.05, i / (frames - 1));
-  corners.forEach(c => m.add('body', 'titanium', strut(v3(c.x, c.y, -1.3), v3(c.x, c.y, 3.25), .0165, S(8))));
-  for (let i = 0; i < frames; i++) {
-    const w = at(i); m.add('body', i % 4 === 0 ? 'ceramic' : 'titanium', place(new THREE.TorusGeometry(.26, i % 4 === 0 ? .034 : .014, S(7), 4 * S(9)), [0, 0, w])); if (i === frames - 1) continue;
-    const e = at(i + 1); corners.forEach((c, k) => { const d = corners[(k + 1) % 4]; m.add('body', 'titanium', strut(v3(c.x, c.y, w), v3(d.x, d.y, e), .0072, 4)); m.add('body', 'titanium', strut(v3(d.x, d.y, w), v3(c.x, c.y, e), .0072, 4)); });
-    // Tanks, two by two, wrapped in foil.
-    if (i % 2 === 0) for (const [x, y] of i % 4 === 0 ? [[.175, 0], [-.175, 0]] : [[0, .175], [0, -.175]]) { m.add('body', i % 4 === 0 ? 'gold' : 'ceramic', place(new THREE.CapsuleGeometry(.062, .27, S(5), S(14)), [x, y, (w + e) / 2 + .13], [Math.PI / 2, 0, 0]), { tint: [.9, .9, .9] }); for (const o of [-.09, .09]) m.add('body', 'graphite', place(new THREE.TorusGeometry(.064, .006, 4, S(16)), [x, y, (w + e) / 2 + .13 + o])); }
+export async function forgeShip(name) {
+  const [quality, voxel, triangles, rays, keep, drift] = LEVELS[name], raw = process.env.RAW ?? mkdtempSync(path.join(tmpdir(), 'aurora-')); if (!process.env.RAW) await promisify(execFile)(blender, ['-b', '--factory-startup', '-P', path.join(here, 'aurora/build.py'), '--', raw, name, quality, voxel, triangles].map(String), { maxBuffer: 1e8 });
+  const { meshes: list, mounts } = JSON.parse(readFileSync(path.join(raw, `${name}.json`))), bin = readFileSync(path.join(raw, `${name}.bin`)), bytes = bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length), model = new Model(); let at = 0; const take = (T, n) => { const a = new T(bytes, at, n); at += n * 4; return a.slice(); };
+  for (const m of list) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(take(Float32Array, m.vertices * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(take(Float32Array, m.vertices * 2), 2)); const tint = take(Float32Array, m.vertices * 3); if (m.normals) g.setAttribute('normal', new THREE.BufferAttribute(take(Float32Array, m.vertices * 3), 3)); g.setIndex(new THREE.BufferAttribute(take(Uint32Array, m.triangles * 3), 1));
+    // Meshes that bring their own normals or a tint per vertex are kept as they are; the others get creased normals.
+    const varied = m.material === 'lamp'; if (varied && !m.normals) g.computeVertexNormals(); model.add(m.part, m.material, g, { smooth: m.normals || varied, crease: m.crease, tint: m.normals || varied ? { each: tint } : [1, 1, 1] });
   }
-  for (const [x, y] of [[.12, .15], [-.13, -.14], [-.14, .12]]) m.add('body', 'gold', tube(Array.from({ length: 12 }, (_, i) => v3(x + Math.sin(i * 1.7) * .012, y + Math.cos(i * 2.1) * .012, lerp(-1.2, 3.2, i / 11))), .009, S(60), 5));
-  // Science section: pods, a dish and masts around the forward spine.
-  for (const [a, w, r] of [[-2.2, -.72, .16], [-.94, -.72, .16], [-1.57, -.3, .19]]) { const c = v3(Math.cos(a) * .42, Math.sin(a) * .42, w); m.add('body', 'ceramic', place(new THREE.SphereGeometry(r, S(26), S(18)), c.toArray())); m.add('body', 'titanium', strut(v3(Math.cos(a) * .1, Math.sin(a) * .1, w), c, .045, S(12))); m.add('body', 'glass', place(new THREE.SphereGeometry(r * .62, S(20), S(12), 0, 6.283, 0, 1.1), c.clone().addScaledVector(v3(Math.cos(a), Math.sin(a), 0), r * .46).toArray(), [0, 0, a - Math.PI / 2])); m.add('body', 'gold', place(new THREE.TorusGeometry(r * 1.004, .008, 5, S(30)), c.toArray(), [0, Math.PI / 2, a])); }
-  { const dish = new THREE.LatheGeometry(Array.from({ length: S(10) + 2 }, (_, i, l) => { const r = i / (S(10) + 1) * .27; return new THREE.Vector2(r, r * r * 1.5); }), S(36)); const back = dish.clone(); flipFaces(back); for (const d of [dish, back]) m.add('body', 'titanium', place(d, [0, .66, -.35], [-.7, 0, 0])); m.add('body', 'titanium', strut(v3(0, .24, -.4), v3(0, .66, -.35), .02, S(8))); for (const a of [0, 2.1, 4.2]) m.add('body', 'titanium', strut(v3(Math.cos(a) * .2, .72 + Math.sin(a) * -.1, -.35 + Math.sin(a) * .16), v3(0, .86, -.52), .005, 4)); m.add('body', 'gold', place(new THREE.SphereGeometry(.022, 10, 8), [0, .87, -.53])); }
-  for (const [x, l] of [[.1, .52], [-.09, .38], [.02, .66]]) m.add('body', 'titanium', strut(v3(x, .2, .15 + x), v3(x * 1.6, .2 + l, .22 + x), .006, 5));
-
-  // ---- Crescents: the inhabited decks. Two great arcs that turn about the spine, joined to it at both ends and by a spoke.
-  const arc = t => { const a = lerp(-1, 1, t); return v3(0, 1.5 * (1 - Math.abs(a) ** 2.1) + .29, lerp(-.98, 2.9, t)); };
-  const arcW = t => .11 + .28 * Math.sin(Math.PI * t) ** .85, arcH = t => .055 + .1 * Math.sin(Math.PI * t) ** .8, cuts = Array.from({ length: 12 }, (_, i) => (i + 1) / 13);
-  const frame = t => { const p = arc(t), e = .002, d = arc(Math.min(1, t + e)).sub(arc(Math.max(0, t - e))).normalize(); return { p, x: X.clone(), y: d.clone().cross(X).normalize().multiplyScalar(d.z > 0 ? 1 : 1), d }; };
-  for (const sign of [1, -1]) {
-    const turn = g => sign < 0 ? place(g, [0, 0, 0], [0, 0, Math.PI]) : g, out = t => { const f = frame(t); if (f.y.y < 0 && Math.abs(f.d.y) < .99) f.y.negate(); if (f.y.dot(v3(0, 1, 0)) < 0) f.y.negate(); return f; };
-    m.add('arcs', 'ceramic', turn(skin(grooved(0, 1, S(110), cuts, .0032), S(40), t => { const f = out(t), d = dip(t, cuts, .0032, .012); return { ...f, p: f.p.clone().addScaledVector(f.y, .018), w: arcW(t) - d, h: arcH(t) - d, low: .012, n: 2.5 }; }, { tile: TILE })), { crease: .5 });
-    m.add('arcs', 'graphite', turn(skin(grooved(.02, .98, S(80), cuts, .004), S(30), t => { const f = out(t), d = dip(t, cuts, .004, .015); return { ...f, p: f.p.clone().addScaledVector(f.y, .008), w: arcW(t) * .9 - d, h: .01, low: arcH(t) * .92 - d, n: 3 }; }, { tile: TILE })));
-    // Inner promenade: a continuous glazed gallery that looks at the spine, ribbed like a glasshouse.
-    m.add('arcs', 'window', turn(skin(Array.from({ length: S(90) + 1 }, (_, i) => lerp(.1, .9, i / S(90))), S(18), t => { const f = out(t); return { ...f, p: f.p.clone().addScaledVector(f.y, -arcH(t) * .86), w: arcW(t) * .5, h: .02, low: .052, n: 2.2 }; }, { tile: .4 })));
-    const ribs = S(74); for (let i = 0; i <= ribs; i++) { const t = lerp(.1, .9, i / ribs), f = out(t), pts = []; for (let k = 0; k <= 6; k++) { const b = Math.PI + k / 6 * Math.PI; pts.push(f.p.clone().addScaledVector(f.y, -arcH(t) * .86 + Math.sin(b) * .056).addScaledVector(f.x, Math.cos(b) * arcW(t) * .51)); } m.add('arcs', 'titanium', turn(tube(pts, i % 6 === 0 ? .009 : .0045, S(8), 4))); }
-    for (const s of [-1, 1]) { const line = Array.from({ length: 50 }, (_, i) => { const t = lerp(.04, .96, i / 49), f = out(t); return f.p.clone().addScaledVector(f.x, s * arcW(t) * 1.0).addScaledVector(f.y, .012); }); m.add('arcs', 'light', turn(tube(line, .0052, S(140), 4))); m.add('arcs', 'gold', turn(tube(line.map(p => p.clone().add(v3(0, .022, 0))), .0042, S(140), 4))); }
-    // Portholes on the outer decks: three rows, some rooms dark.
-    for (const s of [-1, 1]) for (const [row, h] of [[0, .3], [1, .55], [2, .76]]) for (let i = 0; i < 150; i++) { if (rnd() > (row === 1 ? .7 : .5) || (!fine && i % 2)) continue; const t = lerp(.07, .93, i / 149); if (cuts.some(c => Math.abs(c - t) < .007)) continue; const f = out(t), W = arcW(t), H = arcH(t), n = 2.5, c = (1 - h ** n) ** (1 / n), g = new THREE.PlaneGeometry(.013, .0075), normal = f.x.clone().multiplyScalar(s * (c ** (n - 1)) / W).addScaledVector(f.y, h ** (n - 1) / H).normalize(), basis = new THREE.Matrix4().makeBasis(f.d.clone(), normal.clone().cross(f.d), normal); if (basis.determinant() < 0) basis.makeBasis(f.d.clone().negate(), normal.clone().cross(f.d.clone().negate()), normal); g.applyMatrix4(basis); const p = f.p.clone().addScaledVector(f.y, .018 + h * H).addScaledVector(f.x, s * c * W).addScaledVector(normal, .0025); g.translate(p.x, p.y, p.z); m.add('arcs', 'lamp', turn(g), { tint: rnd() < .82 ? [1, .8 + rnd() * .08, .56 + rnd() * .1] : [.72, .88, 1] }); }
-    // Spokes: two lift shafts and their bracing.
-    for (const s of [-.13, .13]) { m.add('arcs', 'ceramic', turn(strut(v3(s, .3, .96), v3(s, 1.68, .96), .036, S(14)))); for (let i = 0; i < 9; i++) m.add('arcs', 'graphite', turn(place(new THREE.TorusGeometry(.038, .006, 4, S(14)), [s, .42 + i * .15, .96], [Math.PI / 2, 0, 0]))); }
-    for (let i = 0; i < 8; i++) { const y = .42 + i * .15; m.add('arcs', 'titanium', turn(strut(v3(-.12, y, .96), v3(.12, y + .15, .96), .006, 4))); m.add('arcs', 'titanium', turn(strut(v3(.12, y, .96), v3(-.12, y + .15, .96), .006, 4))); }
-    for (const [t, k] of [[.3, .3], [.7, .3]]) m.add('arcs', 'titanium', turn(strut(v3(0, k, .96), arc(t).add(v3(0, -.1, 0)), .0095, S(6))));
-    // Roof equipment, so the outer face holds up when the camera comes close.
-    for (let i = 0; i < S(60); i++) { const t = lerp(.16, .84, rnd()), f = out(t), g = place(box(.03 + rnd() * .07, .012 + rnd() * .02, .03 + rnd() * .09, .004), [(rnd() - .5) * arcW(t) * .8, arcH(t) + .018, 0]); g.applyMatrix4(new THREE.Matrix4().makeBasis(f.x, f.y, f.x.clone().cross(f.y)).setPosition(f.p)); m.add('arcs', rnd() < .5 ? 'ceramic' : rnd() < .7 ? 'titanium' : 'graphite', turn(g)); }
-  }
-  // Bearings: where turning decks meet the still spine.
-  for (const [w, r] of [[-.98, .34], [.96, .33], [2.92, .34]]) { m.add('arcs', 'ceramic', place(new THREE.LatheGeometry([[r - .05, -.1], [r, -.085], [r + .012, -.03], [r + .012, .03], [r, .085], [r - .05, .1]].map(p => new THREE.Vector2(...p)), S(56)), [0, 0, w], [Math.PI / 2, 0, 0])); m.add('arcs', 'light', place(new THREE.TorusGeometry(r + .013, .004, 4, S(64)), [0, 0, w])); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; m.add('arcs', 'titanium', place(box(.05, .03, .15, .006), [Math.cos(a) * (r + .016), Math.sin(a) * (r + .016), w], [0, 0, a + Math.PI / 2])); } }
-
-  // ---- Radiators: four long petals on hinges. They open in orbit and fold back for the jump.
-  { const L = 1.55, wide = u => .2 + .3 * Math.sin(Math.PI * clamp(u * .82 + .1, 0, 1)), n = S(15); const petal = new THREE.Shape(); petal.moveTo(-.12, 0); for (let i = 0; i <= 16; i++) petal.lineTo(-wide(i / 16), .1 + i / 16 * L); for (let i = 16; i >= 0; i--) petal.lineTo(wide(i / 16), .1 + i / 16 * L); petal.lineTo(.12, 0);
-    m.add('petal', 'radiator', place(new THREE.ExtrudeGeometry(petal, { depth: .012, bevelEnabled: true, bevelSize: .006, bevelThickness: .004, bevelSegments: 1 }), [0, 0, -.006])); for (let i = 0; i <= n; i++) { const u = i / n; for (const f of [-.012, .018]) m.add('petal', 'titanium', place(box(wide(u) * 1.96, .009, .01), [0, .1 + u * L, f])); } for (const x of [-.09, 0, .09]) for (const f of [-.018, .024]) m.add('petal', 'gold', strut(v3(x, 0, f), v3(x * 1.8, L + .05, f), .0068, 6)); m.add('petal', 'ceramic', place(box(.3, .09, .07, .014), [0, .02, .003])); }
-
-  // ---- Lantern drive: eight curved ribs around a column of light, three coils, five throats.
-  const drive = 3.42; m.add('body', 'ceramic', hull(grooved(0, 1, S(18), [.3, .62], .014), S(56), t => ({ z: lerp(3.08, 3.52, t), cy: 0, w: lerp(.27, .52, smooth(t, 0, 1)) - dip(t, [.3, .62], .014, .012), h: lerp(.27, .52, smooth(t, 0, 1)) - dip(t, [.3, .62], .014, .012), n: 2.1 }), { tile: TILE }));
-  const belly = u => .5 + .13 * Math.sin(Math.PI * u) - .1 * u; for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * 6.283, dir = v3(Math.cos(a), Math.sin(a), 0), side = v3(-Math.sin(a), Math.cos(a), 0); m.add('body', 'ceramic', skin(Array.from({ length: S(20) + 1 }, (_, k) => k / S(20)), S(14), u => ({ p: dir.clone().multiplyScalar(belly(u)).add(v3(0, 0, drive + u * 1.12)), x: side, y: dir, w: .042 + .02 * Math.sin(Math.PI * u), h: .05, n: 3 }), { tile: TILE })); m.add('body', 'gold', tube(Array.from({ length: 9 }, (_, k) => dir.clone().multiplyScalar(belly(k / 8) - .056).add(v3(0, 0, drive + k / 8 * 1.12))), .008, S(22), 5)); }
-  for (const [u, r] of [[.2, .035], [.5, .042], [.8, .035]]) { m.add('body', 'titanium', place(new THREE.TorusGeometry(belly(u) - .075, r, S(12), S(72)), [0, 0, drive + u * 1.12])); m.add('body', 'coil', place(new THREE.TorusGeometry(belly(u) - .075 - r * .86, .009, 5, S(80)), [0, 0, drive + u * 1.12])); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, d = belly(u) - .075; m.add('body', 'graphite', place(box(r * 2.25, .03, r * 2.2, .005), [Math.cos(a) * d, Math.sin(a) * d, drive + u * 1.12], [0, 0, a])); } }
-  m.add('body', 'graphite', place(new THREE.CylinderGeometry(.3, .4, .1, S(48)), [0, 0, 3.55], [Math.PI / 2, 0, 0])); m.add('body', 'titanium', place(new THREE.ConeGeometry(.17, .34, S(32)), [0, 0, 3.75], [Math.PI / 2, 0, 0]));
-  const bell = (r, l) => { const g = new THREE.LatheGeometry([[r * .62, 0], [r * .8, l * .3], [r * .95, l * .7], [r, l], [r * 1.05, l], [r * 1.02, l * .7], [r * .9, l * .3], [r * .78, 0]].map(p => new THREE.Vector2(...p)), S(40)); return g; };
-  m.add('body', 'titanium', place(new THREE.LatheGeometry([[.26, 0], [.38, .05], [.43, .05], [.45, 0], [.43, -.06], [.36, -.06], [.26, 0]].map(p => new THREE.Vector2(...p)), S(64)), [0, 0, 4.56], [Math.PI / 2, 0, 0])); m.add('body', 'graphite', place(bell(.27, .36), [0, 0, 4.58], [Math.PI / 2, 0, 0]));
-  for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283, x = Math.cos(a) * .41, y = Math.sin(a) * .41; m.add('body', 'titanium', place(bell(.075, .2), [x, y, 4.58], [Math.PI / 2, 0, 0])); m.add('body', 'graphite', place(new THREE.CylinderGeometry(.06, .07, .16, S(18)), [x, y, 4.52], [Math.PI / 2, 0, 0])); }
-
-  // ---- Small scale: machinery along the spine, hatches and lamps over the hull.
-  for (let i = 0; i < S(190); i++) { const w = lerp(-1.25, 3.05, rnd()), a = Math.floor(rnd() * 4) * Math.PI / 2 + (rnd() - .5) * .9, r = .12 + rnd() * .05; m.add('body', rnd() < .4 ? 'titanium' : 'graphite', place(box(.02 + rnd() * .05, .02 + rnd() * .04, .03 + rnd() * .16, .004), [Math.cos(a) * r, Math.sin(a) * r, w], [0, 0, a])); }
-  for (let i = 0; i < S(34); i++) { const t = .28 + rnd() * .66, W = deckW(t), H = deckH(t), a = lerp(.18, .82, rnd()) * Math.PI, c = Math.cos(a), s = Math.sin(a), n = 2.25, p = v3(Math.sign(c) * Math.abs(c) ** (2 / n) * W, lift(t) + s ** (2 / n) * H, z(t)); if (t < .66 && Math.abs(p.x) < .5) continue; const normal = v3(Math.sign(c) * Math.abs(c) ** (2 - 2 / n) / W, s ** (2 - 2 / n) / H, 0).normalize(); m.add('body', rnd() < .55 ? 'ceramic' : 'graphite', place(box(.03 + rnd() * .05, .007, .05 + rnd() * .12, .002), p.toArray(), [0, 0, Math.atan2(normal.y, normal.x) - Math.PI / 2])); }
-  for (const s of [-1, 1]) for (const [row, h] of [[0, .3], [1, .5]]) for (let i = 0; i < 96; i++) { if (rnd() > .62 || (!fine && i % 2)) continue; const t = lerp(.24, .95, i / 95); if (seams.some(g => Math.abs(g - t) < .009)) continue; const n = 2.25, W = deckW(t), H = deckH(t), c = (1 - h ** n) ** (1 / n), normal = v3(s * c ** (n - 1) / W, h ** (n - 1) / H, 0).normalize(), g = new THREE.PlaneGeometry(.017, .0085); g.applyMatrix4(new THREE.Matrix4().makeBasis(v3(0, 0, -s), v3(0, 0, -s).cross(normal).negate(), normal)); g.translate(s * c * W + normal.x * .003, lift(t) + h * H + normal.y * .003, z(t)); void row; m.add('body', 'lamp', g, { tint: rnd() < .85 ? [1, .83, .6] : [.75, .9, 1] }); }
-  { const run = s => tube(Array.from({ length: 40 }, (_, i) => { const t = lerp(.1, .97, i / 39); return v3(s * (deckW(t) * .985), lift(t) - .045, z(t)); }), .0055, S(120), 4); for (const s of [-1, 1]) m.add('body', 'light', run(s)); }
-
-  const meshes = m.merged(); meshes.forEach(k => { if (k.part === 'petal') return; }); const dark = k => ['light', 'lamp', 'coil'].includes(k.material);
-  occlude(meshes, { reach: .55, rays: fine ? 40 : 28, lift: .003, group: k => k.part === 'petal' ? 1 : 0, skip: dark }); await save(name, meshes); void Y; void Z;
+  const meshes = model.merged(), bare = ['light', 'lamp', 'coil', 'flow'], group = k => k.part === 'fin' ? 1 : k.part === 'heart' ? 2 : 0; await simplify(meshes, ['graphite', 'titanium', 'ceramic', 'gold', 'window', 'glass'], keep, drift); occlude(meshes, { reach: .5, rays, lift: .003, group, skip: k => bare.includes(k.material) }); await save(name, meshes);
+  if (name === 'ship') writeFileSync('src/universe/aurora.json', JSON.stringify(mounts));
 }

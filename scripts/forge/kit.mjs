@@ -2,7 +2,7 @@
 // Everything here runs offline (node scripts/forge/index.mjs); the site only downloads the result.
 import * as THREE from 'three';
 import { mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { MeshoptEncoder } from 'meshoptimizer';
+import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { writeFileSync } from 'node:fs';
 
 export { THREE };
@@ -45,9 +45,16 @@ export class Model {
   }
   merged() {
     return [...this.parts].map(([key, list]) => { const position = [], normal = [], uv = [], color = [], index = []; let base = 0;
-      for (const { g, tint } of list) { const p = g.getAttribute('position'), n = g.getAttribute('normal'), u = g.getAttribute('uv'), i = g.index.array; for (let k = 0; k < p.count; k++) { position.push(p.getX(k), p.getY(k), p.getZ(k)); normal.push(n.getX(k), n.getY(k), n.getZ(k)); uv.push(u.getX(k), u.getY(k)); color.push(...tint, 1); } for (let k = 0; k < i.length; k++) index.push(i[k] + base); base += p.count; }
+      for (const { g, tint } of list) { const p = g.getAttribute('position'), n = g.getAttribute('normal'), u = g.getAttribute('uv'), i = g.index.array; for (let k = 0; k < p.count; k++) { position.push(p.getX(k), p.getY(k), p.getZ(k)); normal.push(n.getX(k), n.getY(k), n.getZ(k)); uv.push(u.getX(k), u.getY(k)); tint.each ? color.push(tint.each[k * 3], tint.each[k * 3 + 1], tint.each[k * 3 + 2], 1) : color.push(...tint, 1); } for (let k = 0; k < i.length; k++) index.push(i[k] + base); base += p.count; }
       const [part, material] = key.split('/'); return { part, material, position: Float32Array.from(position), normal: Float32Array.from(normal), uv: Float32Array.from(uv), color: Float32Array.from(color), index: Uint32Array.from(index) }; });
   }
+}
+
+/** Spends triangles where the shape needs them: `keep` is the share wanted, `error` the largest drift allowed, in model units. */
+export async function simplify(meshes, only, keep, error) {
+  await MeshoptSimplifier.ready; for (const m of meshes) { if (!only.includes(m.material) || m.index.length < 3000) continue; const n = m.position.length / 3, extra = new Float32Array(n * 6); for (let i = 0; i < n; i++) { extra.set(m.normal.subarray(i * 3, i * 3 + 3), i * 6); extra.set(m.color.subarray(i * 4, i * 4 + 3), i * 6 + 3); }
+    const size = MeshoptSimplifier.getScale(m.position, 3), [index] = MeshoptSimplifier.simplifyWithAttributes(m.index, m.position, 3, extra, 6, [.35, .35, .35, .4, .4, .4], null, Math.floor(m.index.length / 3 * keep) * 3, error / size, ['Prune']); const used = new Int32Array(n).fill(-1); let count = 0; for (const i of index) if (used[i] < 0) used[i] = count++;
+    for (const [name, width] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 4]]) { const from = m[name], to = new Float32Array(count * width); for (let i = 0; i < n; i++) if (used[i] >= 0) for (let k = 0; k < width; k++) to[used[i] * width + k] = from[i * width + k]; m[name] = to; } m.index = Uint32Array.from(index, i => used[i]); }
 }
 
 // ---- Ambient occlusion ----------------------------------------------------------------------------------------------
@@ -83,7 +90,7 @@ export async function save(name, meshes, rig) {
     const index = m.index.slice(), [remap, used] = MeshoptEncoder.reorderMesh(index, true, true), put = (T, width, fill) => { const out = new T(used * width); for (let i = 0; i < count; i++) if (remap[i] !== 0xffffffff) fill(out, remap[i] * width, i); return out; };
     const p = put(Uint16Array, 4, (o, k, i) => { for (let a = 0; a < 3; a++) o[k + a] = Math.round((m.position[i * 3 + a] - lo[a]) / size * 65535); }), n = put(Int8Array, 4, (o, k, i) => { for (let a = 0; a < 3; a++) o[k + a] = Math.round(m.normal[i * 3 + a] * 127); }), c = put(Uint8Array, 4, (o, k, i) => { for (let a = 0; a < 4; a++) o[k + a] = Math.round(clamp(m.color[i * 4 + a], 0, 1) * 255); }), u = put(Int16Array, 2, (o, k, i) => { for (let a = 0; a < 2; a++) o[k + a] = clamp(Math.round(m.uv[i * 2 + a] * 1024), -32768, 32767); });
     const top = [0, 0, 0]; for (let i = 0; i < used; i++) for (let a = 0; a < 3; a++) top[a] = Math.max(top[a], p[i * 4 + a]);
-    const attributes = { POSITION: accessor({ bufferView: view(p, used, 8, 'ATTRIBUTES'), componentType: 5123, normalized: true, count: used, type: 'VEC3', min: [0, 0, 0], max: top.map(t => t / 65535) }), NORMAL: accessor({ bufferView: view(n, used, 4, 'ATTRIBUTES'), componentType: 5120, normalized: true, count: used, type: 'VEC3' }), COLOR_0: accessor({ bufferView: view(c, used, 4, 'ATTRIBUTES'), componentType: 5121, normalized: true, count: used, type: 'VEC4' }), TEXCOORD_0: accessor({ bufferView: view(u, used, 4, 'ATTRIBUTES'), componentType: 5122, count: used, type: 'VEC2' }) };
+    const attributes = { POSITION: accessor({ bufferView: view(p, used, 8, 'ATTRIBUTES'), componentType: 5123, normalized: true, count: used, type: 'VEC3', min: [0, 0, 0], max: top }), NORMAL: accessor({ bufferView: view(n, used, 4, 'ATTRIBUTES'), componentType: 5120, normalized: true, count: used, type: 'VEC3' }), COLOR_0: accessor({ bufferView: view(c, used, 4, 'ATTRIBUTES'), componentType: 5121, normalized: true, count: used, type: 'VEC4' }), TEXCOORD_0: accessor({ bufferView: view(u, used, 4, 'ATTRIBUTES'), componentType: 5122, count: used, type: 'VEC2' }) };
     if (m.bones) { attributes.JOINTS_0 = accessor({ bufferView: view(put(Uint8Array, 4, (o, k, i) => { for (let a = 0; a < 4; a++) o[k + a] = m.bones[i * 4 + a]; }), used, 4, 'ATTRIBUTES'), componentType: 5121, count: used, type: 'VEC4' }); attributes.WEIGHTS_0 = accessor({ bufferView: view(put(Uint8Array, 4, (o, k, i) => { let left = 255; for (let a = 3; a > 0; a--) { o[k + a] = Math.round(m.weights[i * 4 + a] * 255); left -= o[k + a]; } o[k] = left; }), used, 4, 'ATTRIBUTES'), componentType: 5121, normalized: true, count: used, type: 'VEC4' }); }
     const wide = used > 65535, ids = wide ? index : Uint16Array.from(index), indices = accessor({ bufferView: view(ids, ids.length, wide ? 4 : 2, 'TRIANGLES'), componentType: wide ? 5125 : 5123, count: ids.length, type: 'SCALAR' });
     let material = materials.findIndex(x => x.name === m.material); if (material < 0) material = materials.push({ name: m.material }) - 1; list.push({ name: `${m.part}/${m.material}`, primitives: [{ attributes, indices, material }] }); frames.set(list.length - 1, { lo, size });

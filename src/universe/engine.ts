@@ -34,7 +34,7 @@ const copyPose = (to: Pose, from: Pose) => { const { position, look } = to; Obje
 /** A connection that would keep the visitor waiting: the view comes first, the ship's fittings later. */
 const slowNetwork = () => { const c = (navigator as Navigator & { connection?: { saveData?: boolean; downlink?: number } }).connection; if (c?.saveData || (c?.downlink ?? 10) < 2.5) return true; const heavy = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter(r => r.transferSize > 40000); return heavy.length > 0 && heavy.every(r => r.transferSize * 8 / Math.max(1, r.responseEnd - r.responseStart) < 3000); };
 /** The home page's slow film of the ship: degrees around it from astern, degrees above it, distance and point of interest in ship lengths. One stop every CRUISE seconds, then round again. */
-const CRUISE = 15, TRACK = [[24, 16, 1.95, .02], [50, 9, 1.42, .08], [92, 4, 1.2, .2], [126, 15, 1.34, .27], [86, 27, 1.72, .02], [52, -2, 1.42, -.1]] as const;
+const CRUISE = 15, TRACK = [[64, 13, 1.5, .02], [92, 5, 1.42, .06], [122, 12, 1.34, .12], [140, 25, 1.5, .10], [98, 30, 1.7, .02], [40, 9, 1.42, -.06]] as const;
 const onTrack = (clock: number, k: 0 | 1 | 2 | 3) => { const at = clock / CRUISE, i = Math.floor(at), t = at - i, p = (n: number) => TRACK[(i + n + TRACK.length) % TRACK.length][k], a = p(-1), b = p(0), c = p(1), d = p(2); return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
 /** Waits for something, but never for ever. */
 const within = <T>(work: Promise<T>, ms: number) => Promise.race([work, new Promise<void>(done => setTimeout(done, ms))]);
@@ -422,7 +422,7 @@ export class UniverseEngine {
     ship.position.copy(current.position).sub(site.at).applyAxisAngle(UP, clock * .0016).add(site.at); ship.position.y += Math.sin(t * .21) * .008 * live; forward.copy(site.at).sub(ship.position).normalize().applyAxisAngle(UP, -.62); forward.y += .03; forward.normalize(); right.copy(forward).cross(UP).normalize();
     // The hull answers its own mass: a slow roll, a slower pitch, a trace of yaw.
     this.along(forward, ship.quaternion).multiply(this.q.setFromEuler(new THREE.Euler((Math.sin(t * .17) * .022 + Math.sin(t * .31) * .008) * live, Math.sin(t * .11) * .03 * live, -.07 + (Math.sin(t * .14) * .055 + Math.sin(t * .29) * .015) * live)));
-    const near = this.portrait ? 2 : 1, a = onTrack(clock, 0) * Math.PI / 180 + this.headX * .05, e = onTrack(clock, 1) * Math.PI / 180 - this.headY * .03, far = onTrack(clock, 2) * SHIP * near * (1 + .22 * Math.exp(-clock * .35));
+    const near = this.portrait ? 2.35 : 1, a = onTrack(clock, 0) * Math.PI / 180 + this.headX * .05, e = onTrack(clock, 1) * Math.PI / 180 - this.headY * .03, far = onTrack(clock, 2) * SHIP * near * (1 + .22 * Math.exp(-clock * .35));
     w.copy(forward).multiplyScalar(-Math.cos(a) * Math.cos(e)).addScaledVector(right, Math.sin(a) * Math.cos(e)).addScaledVector(UP, Math.sin(e)).multiplyScalar(far); camera.position.copy(ship.position).add(w);
     const p = pose(); p.look.copy(ship.position).addScaledVector(v.copy(forward), onTrack(clock, 3) * SHIP); p.fov = camera.fov = 36; p.x = this.portrait ? 0 : .2; p.y = this.portrait ? .52 : .2; this.face(p, camera.quaternion, camera.position);
   }
