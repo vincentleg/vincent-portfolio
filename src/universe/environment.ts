@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { cometFragment, driftVertex, dustFragment, dustVertex, farStarFragment, farStarVertex, glowFragment, localVertex, meteorFragment, skyFragment, starFragment, starVertex, streakFragment, streakVertex, tunnelFragment } from './glsl';
+import { cometFragment, driftVertex, moteFragment, moteVertex, dustFragment, dustVertex, farStarFragment, farStarVertex, glowFragment, localVertex, meteorFragment, skyFragment, starFragment, starVertex, streakFragment, streakVertex, tunnelFragment } from './glsl';
+import { picture } from './fetching';
 import { disposeTree, SUN } from './planets';
 import type { TierSettings } from './quality';
 
@@ -8,7 +9,8 @@ const random = (seed: number) => () => { seed = seed + 0x6d2b79f5 | 0; let t = M
 
 /** The real Milky Way (NASA, Deep Star Maps 2020), graded down, with nebulae, sharp stars, a comet and the odd meteor in front of it. All of it stays infinitely far away. */
 export function createSky(settings: TierSettings, time: { value: number }) {
-  const group = new THREE.Group(), ready = { value: 0 }, dim = { value: 1 }, dress = (t: THREE.Texture) => { t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; }, map = dress(new THREE.TextureLoader().load('/universe/milky-way-1024.webp', () => { ready.value = 1; }));
+  const group = new THREE.Group(), ready = { value: 0 }, dim = { value: 1 }, dress = (t: THREE.Texture) => { t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; }, map = dress(new THREE.Texture()), film = async (width: number, t: THREE.Texture) => { t.image = await picture(`/universe/milky-way-${width}.webp`, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }); t.flipY = false; t.needsUpdate = true; return t; };
+  const first = film(1024, map).then(() => { ready.value = 1; }, () => {});
   const dome = new THREE.Mesh(new THREE.SphereGeometry(250, 48, 32), new THREE.ShaderMaterial({ vertexShader: localVertex, fragmentShader: skyFragment, side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uMap: { value: map }, uGain: { value: .25 }, uReady: ready, uNebula: { value: null as THREE.CubeTexture | null }, uMist: { value: 0 }, uDim: dim, uShift: { value: new THREE.Vector3() }, uHueA: { value: new THREE.Color('#1c3f66') }, uHueB: { value: new THREE.Color('#6a4a7c') } } })); dome.renderOrder = -10; dome.frustumCulled = false; group.add(dome);
   const rnd = random(5), n = settings.farStars, clusters = Array.from({ length: 7 }, () => { const z = rnd() * 1.2 - .6, a = rnd() * 6.2832, r = Math.sqrt(1 - z * z); return [Math.cos(a) * r, z, Math.sin(a) * r, .05 + rnd() * .16]; }), position = new Float32Array(n * 3), tint = new Float32Array(n * 3), size = new Float32Array(n), c = new THREE.Color(), hues = ['#9dbcff', '#c9dbff', '#ffffff', '#fff1dc', '#ffd2a1'];
   for (let i = 0; i < n; i++) { const z = rnd() * 2 - 1, a = rnd() * 6.2832, r = Math.sqrt(1 - z * z), m = Math.pow(rnd(), 14); let at = [Math.cos(a) * r, z, Math.sin(a) * r];
@@ -29,9 +31,9 @@ export function createSky(settings: TierSettings, time: { value: number }) {
   const nova = flare(17, '#ffffff', '#b9c8ff', 3.4, 0), novaGain = (nova.material as THREE.ShaderMaterial).uniforms.uGain, novaHue = (nova.material as THREE.ShaderMaterial).uniforms.uOuter.value as THREE.Color; nova.visible = false; let swell = 1, rare = 26, shower = 0, slant = 0, rarely = 0;
   const launch = (camera: THREE.Camera) => { const m = meteors.find(x => x.t >= 1); if (!m) return; const u = Math.random, together = shower > 0, right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), a = together ? slant + (u() - .5) * .08 : -.25 - u() * .55 + (u() < .4 ? Math.PI + .5 : 0); m.at.set(0, 0, -1).applyQuaternion(camera.quaternion).addScaledVector(right, (u() - .5) * .9).addScaledVector(up, .06 + u() * .3).normalize().multiplyScalar(205); m.way.copy(right).multiplyScalar(Math.cos(a)).addScaledVector(up, Math.sin(a)); m.t = 0; m.seconds = .8 + u() * 1.1; m.power = .5 + u() * u() * 1.2; m.reach = 45 + u() * 70; m.mesh.scale.set(14 + u() * 34, .55 + u() * .5, 1); m.mesh.visible = true; };
   const uniforms = dome.material.uniforms as Record<string, { value: unknown }>, hueA = uniforms.uHueA.value as THREE.Color, hueB = uniforms.uHueB.value as THREE.Color, wantA = hueA.clone(), wantB = hueB.clone(), probe = new THREE.Vector3(); let mist = .5, sharp: THREE.Texture | null = null;
-  return { group, map, dim, launch, setNebula: (cube: THREE.CubeTexture) => { uniforms.uNebula.value = cube; },
+  return { group, map, dim, launch, first, setNebula: (cube: THREE.CubeTexture) => { uniforms.uNebula.value = cube; },
     /** The first sky is small; the full one takes its place when the worlds are there. */
-    sharpen: async (keep: () => boolean, upload: (t: THREE.Texture) => void) => { const full = await new THREE.TextureLoader().loadAsync(`/universe/milky-way-${settings.wideTextures ? 4096 : 2048}.webp`).catch(() => null); if (!full) return; if (!keep()) { full.dispose(); return; } upload(dress(full)); uniforms.uMap.value = full; ready.value = 1; map.dispose(); sharp = full; }, dispose: () => { map.dispose(); sharp?.dispose(); },
+    sharpen: async (keep: () => boolean, upload: (t: THREE.Texture) => void) => { const full = await film(settings.wideTextures ? 4096 : 2048, dress(new THREE.Texture())).catch(() => null); if (!full) return; if (!keep()) { (full.image as ImageBitmap).close(); full.dispose(); return; } upload(full); (full.image as ImageBitmap).close(); uniforms.uMap.value = full; ready.value = 1; map.dispose(); sharp = full; }, dispose: () => { map.dispose(); sharp?.dispose(); },
     /** Each destination tints the gas around it. */
     setMood: (a: string, b: string, amount: number, at: THREE.Vector3) => { wantA.set(a).multiplyScalar(.36); wantB.set(b).multiplyScalar(.42); mist = amount; void at; },
     follow: (camera: THREE.Camera, ratio: number, at: THREE.Vector3) => { group.position.copy(camera.position); (uniforms.uShift.value as THREE.Vector3).copy(camera.position).multiplyScalar(2.2); pixel.value = ratio; from.value.copy(at); sun.forEach(s => s.quaternion.copy(camera.quaternion)); },
@@ -45,8 +47,8 @@ export function createPanels() {
   const group = new THREE.Group(), panel = (hex: string, power: number, size: [number, number], at: [number, number, number]) => { const mesh = new THREE.Mesh(new THREE.PlaneGeometry(...size), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(power), side: THREE.DoubleSide })); mesh.position.set(...at); mesh.lookAt(0, 0, 0); group.add(mesh); };
   panel('#e4eefc', 3.2, [7, 1.1], [0, 6, -3]); panel('#ffe2c0', 1.6, [8, .7], [0, 5, 4]); panel('#dbe8f8', 1.5, [.5, 7], [7, 1, 2]); panel('#dbe8f8', 1.2, [.5, 7], [-7, 1, 2]); return group;
 }
-export function bakeReflections(renderer: THREE.WebGLRenderer) {
-  const scene = new THREE.Scene(), generator = new THREE.PMREMGenerator(renderer), panels = createPanels(); scene.background = new THREE.Color('#05080e'); scene.add(panels); const target = generator.fromScene(scene, .02); generator.dispose(); disposeTree(panels); return target;
+export function bakeReflections(renderer: THREE.WebGLRenderer, generator = new THREE.PMREMGenerator(renderer)) {
+  const scene = new THREE.Scene(), panels = createPanels(); scene.background = new THREE.Color('#05080e'); scene.add(panels); const target = generator.fromScene(scene, .02); disposeTree(panels); return target;
 }
 
 function cloudTexture() {
@@ -85,6 +87,11 @@ export function createStreaks(count: number) {
   for (let i = 0; i < count; i++) { const a = rnd() * 6.283, r = 1 + Math.pow(rnd(), .62) * 20; star.set([Math.cos(a) * r, Math.sin(a) * r, rnd() * 90, Math.pow(rnd(), 2.2)], i * 4); c.set(hues[Math.floor(rnd() * 5)]); hue.set([c.r, c.g, c.b], i * 3); }
   quad.setAttribute('aStar', new THREE.InstancedBufferAttribute(star, 4)); quad.setAttribute('aHue', new THREE.InstancedBufferAttribute(hue, 3)); quad.instanceCount = count;
   const uniforms = { uTravel: { value: 0 }, uSpeed: { value: 0 }, uLength: { value: 1 }, uPixel: { value: .001 } }, lines = new THREE.Mesh(quad, new THREE.ShaderMaterial({ ...additive, side: THREE.DoubleSide, vertexShader: streakVertex, fragmentShader: streakFragment, uniforms })); lines.frustumCulled = false; lines.visible = false; return { lines, uniforms };
+}
+/** Fine dust close to the hull, passing at the ship's own pace. This is what makes a slow voyage visible. */
+export function createMotes(count: number, time: { value: number }) {
+  const rnd = random(31), at = new Float32Array(count * 3), kind = new Float32Array(count), g = new THREE.BufferGeometry(); for (let i = 0; i < count; i++) { at.set([rnd(), rnd(), rnd()], i * 3); kind[i] = rnd(); } g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('aKind', new THREE.BufferAttribute(kind, 1));
+  const uniforms = { uFrom: { value: new THREE.Vector3() }, uSpan: { value: 2.2 }, uPixel: { value: 1 }, uGain: { value: 0 }, uTime: time }, points = new THREE.Points(g, new THREE.ShaderMaterial({ ...additive, vertexShader: moteVertex, fragmentShader: moteFragment, uniforms })); points.frustumCulled = false; points.visible = false; return { points, uniforms };
 }
 /** The wall of the jump, a sphere around the ship turned along its course. */
 export function createTunnel(time: { value: number }) {

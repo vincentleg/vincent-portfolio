@@ -1,3 +1,4 @@
+import { Words } from '@/components/type';
 import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
 import { notFound } from 'next/navigation';
@@ -28,7 +29,7 @@ export default async function CaseStudy({ params }: { params: Promise<{ slug: st
   return <article className={`case case-${project.kind ?? 'build'}`} style={{ '--project-accent': project.accent } as CSSProperties}><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: graph(projectSchema(project, story.seo.description, story.role)) }}/>
     <header className="case-hero"><WorldStill slug={project.slug} sizes="(max-width: 860px) 90vw, 55vw" className="case-still"/>
       <nav className="case-ways" aria-label="Back to the universe"><Link className="quiet-link case-orbit" href={`/#project-${project.slug}`}>Back to planet</Link><Link className="quiet-link case-back" href="/#galaxy">Back to galaxy</Link><Link className="quiet-link case-home" href="/">Home</Link></nav>
-      <div className="case-title"><p className="case-world">{project.category}</p><h1>{project.name}</h1>{project.fullName && <p className="case-full">{project.fullName} · {project.year}</p>}<p className="case-hook">{project.hook}</p><div className="case-links">{links}</div></div></header>
+      <div className="case-title"><p className="case-world">{project.category}</p><h1><Words>{project.name}</Words></h1>{project.fullName && <p className="case-full">{project.fullName} · {project.year}</p>}<p className="case-hook">{project.hook}</p><div className="case-links">{links}</div></div></header>
     <div className="case-content">
       <section id="overview" className="case-lede band" aria-label="Overview"><div>{story.overview.map(text => <p key={text} data-rise>{text}</p>)}</div><dl className="facts" aria-label="Project facts" data-rise><div><dt>Role</dt><dd>{story.role}</dd></div><div><dt>Field</dt><dd>{project.category}</dd></div><div><dt>Status</dt><dd>{project.status}</dd></div><div><dt>Year</dt><dd>{project.date.slice(0, 4)}</dd></div><div><dt>In one line</dt><dd>{story.distinctive}</dd></div></dl></section>
       {project.image && <div className="case-stage" data-tilt><ProjectMedia src={project.image} alt={project.imageAlt ?? ''} caption={project.caption} label={label}/></div>}

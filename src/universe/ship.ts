@@ -56,7 +56,8 @@ export function createShip(environment: THREE.Texture, detail: number, time: { v
       const flutter = 1 + Math.sin(time.value * 23) * .015 + Math.sin(time.value * 7.3) * .02; power.value = (.16 + p * 1.1) * flutter; jump.value = j; discs.color.set('#cfeaff').multiplyScalar(.5 + p * 3.2); coil.color.set('#86ccff').multiplyScalar(.45 + p * 3.4 * (1 + .12 * Math.sin(time.value * 9))); gain.value = (.12 + p * 1.15) * flutter; wash.intensity = p * .05; inner.intensity = .004 + p * .03; radiator.emissiveIntensity = .006 + p * p * .16;
       plumes.forEach(([mesh, l]) => mesh.scale.set(1, l * (.12 + p * .7 + j * 1.6), 1)); fold(j);
     },
-    update: (delta: number, camera: THREE.Camera) => { spin += delta * .09; arcs.rotation.z = spin; glow.quaternion.copy(group.quaternion).invert().multiply(camera.quaternion); const beat = Math.max(0, Math.sin(time.value * 1.6)) ** 6; beacons.forEach(b => b.material.color.copy(b.base).multiplyScalar(.25 + beat)); },
+    /** The decks turn a little faster under thrust, the petals of the drive breathe, and the light on the metal is never quite still. */
+    update: (delta: number, camera: THREE.Camera, thrust = 0) => { spin += delta * (.08 + thrust * .06); arcs.rotation.z = spin; if (delta && !jump.value) fold(.06 + thrust * .16 + Math.sin(time.value * .37) * .035); const gleam = Math.sin(time.value * .083) * .4; lit.forEach(m => { m.envMapRotation.set(0, gleam, 0); }); window.emissiveIntensity = 1.7 + Math.sin(time.value * .5) * .12; glow.quaternion.copy(group.quaternion).invert().multiply(camera.quaternion); const beat = Math.max(0, Math.sin(time.value * 1.6)) ** 6; beacons.forEach(b => b.material.color.copy(b.base).multiplyScalar(.25 + beat)); },
     dispose: () => maps.forEach(m => m.dispose()),
   };
 }

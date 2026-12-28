@@ -1,3 +1,4 @@
+import { Words } from '@/components/type';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Out } from '@/components/out';
@@ -13,7 +14,7 @@ const chosen = ['core', 'orqo', 'red-queen', 'amidonia', 'wines-horizon'], selec
 /** The two-minute reading, for people who came with a question rather than for a voyage. */
 export default function Profile() {
   return <div className="inner brief"><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: graph(profileSchema('/profile', title)) }}/>
-    <header className="brief-head band"><h1>Vincent Leguide</h1><p className="about-fields">{fields}</p><p className="brief-line">French entrepreneur and technology professional. Nearly five years in sustainable computing, a business development mission in Silicon Valley, and now the founder of CORE.</p><p className="brief-ways"><Out className="enter" href="https://www.linkedin.com/in/vincent-leguide-640b29194/">Contact on LinkedIn</Out><PrintButton/><Link className="quiet-link" href="/about">Read the full story</Link></p></header>
+    <header className="brief-head band"><h1><Words>Vincent Leguide</Words></h1><p className="about-fields">{fields}</p><p className="brief-line">French entrepreneur and technology professional. Nearly five years in sustainable computing, a business development mission in Silicon Valley, and now the founder of CORE.</p><p className="brief-ways"><Out className="enter" href="https://www.linkedin.com/in/vincent-leguide-640b29194/">Contact on LinkedIn</Out><PrintButton/><Link className="quiet-link" href="/about">Read the full story</Link></p></header>
     <div className="brief-body solid">
       <section aria-labelledby="brief-experience"><h2 id="brief-experience">Experience</h2><ol className="brief-rows">{[...chapters].reverse().map(c => <li key={c.id}><div><h3>{c.role}</h3><p className="brief-when">{c.when}</p></div><p>{c.lead} <Link href={`/about#${c.id}`}>More<span className="sr-only"> about {c.role}</span></Link></p></li>)}</ol></section>
       <section aria-labelledby="brief-expertise"><h2 id="brief-expertise">Expertise, and where it comes from</h2><ul className="brief-rows">{expertise.map(e => <li key={e.name}><h3>{e.name}</h3><p>{e.proof} <Link href={e.href}>{e.label}</Link></p></li>)}</ul></section>
