@@ -7,7 +7,7 @@ import { attach, site } from './disk.mjs';
 const base = process.env.BASE_URL ?? site, out = 'public/universe', css = 'src/app/mission.css';
 const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }); let sheet = fs.readFileSync(css, 'utf8');
 for (const [size, width, height] of [['wide', 1920, 1080], ['tall', 900, 1800]]) for (const [name, hash] of [['ship', '/'], ['galaxy', '/#galaxy']]) {
-  const page = await browser.newPage({ viewport: { width, height } }); if (base === site) await attach(page); await page.addInitScript(() => localStorage.setItem('universe-quality', 'cinematic')); await page.goto(base + hash); await page.addStyleTag({ content: 'header,main,footer{visibility:hidden!important}.universe:after{display:none!important}' });
+  const page = await browser.newPage({ viewport: { width, height } }); if (base === site) await attach(page); await page.addInitScript(() => { Object.assign(window, { __tier: 'cinematic' }); }); await page.goto(base + hash); await page.addStyleTag({ content: 'header,main,footer{visibility:hidden!important}.universe:after{display:none!important}' });
   await page.waitForFunction(() => window.__universe?.modelled && window.__universe.stats.worlds >= window.__universe.destinations.length && document.documentElement.dataset.universe === 'ready', null, { timeout: 60000 });
   // The ship is held at the first moment of its film, so the moving scene takes over from exactly this picture.
   if (name === 'ship') await page.evaluate(() => { const u = window.__universe; Object.defineProperty(u, 'cruising', { get: () => 0, set() {} }); });

@@ -2,7 +2,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, type MouseEvent } from 'react';
-import { QualityControl } from '@/universe/quality-control';
 import { travel, useUniverse } from '@/universe/store';
 
 export function Mark() { return <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><ellipse cx="20" cy="20" rx="18" ry="7" transform="rotate(-35 20 20)"/><ellipse cx="20" cy="20" rx="18" ry="7" transform="rotate(35 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor" stroke="none"/></svg>; }
@@ -14,7 +13,7 @@ export function Header() {
   // On the homepage these are places in the same scene, so they travel instead of reloading.
   const within = (hash: string) => (e: MouseEvent) => { if (menu.current) menu.current.open = false; if (!home || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); scrollTo({ top: 0, behavior: 'instant' }); travel(hash); }, shut = () => { if (menu.current) menu.current.open = false; };
   const homeLink = <Link href="/" onClick={within('')} aria-current={home && located && !exploring ? 'page' : undefined}>Home</Link>, about = <Link href="/about" onClick={shut} aria-current={pathname === '/about' ? 'page' : undefined}>About</Link>, contact = <a href="#contact" onClick={shut}>Contact</a>;
-  return <header className="site-header" ref={ref}><Link className="brand" href="/" onClick={within('')} aria-label="Vincent Leguide, homepage"><Mark/><span>Vincent Leguide</span></Link><nav aria-label="Main navigation"><span className="nav-wide">{homeLink}</span><Link href="/#galaxy" onClick={within('#galaxy')} aria-current={exploring ? 'page' : undefined}>Explore</Link><Link href="/work" aria-current={pathname.startsWith('/work') ? 'page' : undefined}>Projects</Link><span className="nav-wide">{about}</span><span className="nav-wide">{contact}</span><QualityControl/><details className="menu" ref={menu}><summary>Menu</summary><div>{homeLink}{about}<Link href="/profile" onClick={shut}>Profile in brief</Link>{contact}</div></details></nav></header>;
+  return <header className="site-header" ref={ref}><Link className="brand" href="/" onClick={within('')} aria-label="Vincent Leguide, homepage"><Mark/><span>Vincent Leguide</span></Link><nav aria-label="Main navigation"><span className="nav-wide">{homeLink}</span><Link href="/#galaxy" onClick={within('#galaxy')} aria-current={exploring ? 'page' : undefined}>Explore</Link><Link href="/work" aria-current={pathname.startsWith('/work') ? 'page' : undefined}>Projects</Link><span className="nav-wide">{about}</span><span className="nav-wide">{contact}</span><details className="menu" ref={menu}><summary>Menu</summary><div>{homeLink}{about}<Link href="/profile" onClick={shut}>Profile in brief</Link>{contact}</div></details></nav></header>;
 }
 const reasons = [
   { why: 'Technology partnership', say: 'The technology, the market you have in mind, and what is missing.' },

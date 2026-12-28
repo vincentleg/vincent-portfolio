@@ -19,6 +19,14 @@ Branch `feature/v14-1-cinematic-refinement`, from `4ecbc94`.
 ## Recovery
 Downloads that go silent are dropped and retried. A model falls back to its light version, then to the bridge. A texture falls back to a smaller one, then to a painted surface. Repeated drawing errors or a lost graphics context restart the scene, lighter from the second time.
 
+## No display controls, no sound
+- The View menu, the camera menu and the motion switch are gone. Quality is measured; motion follows the system's reduced-motion setting; without WebGL the still pictures stay. Choices saved by earlier versions are deleted on arrival.
+- The cameras alternate by themselves: bridge, outside pass, bridge, chase, bridge during a voyage; then bridge, exterior and observation deck in orbit (`PASS`, `TRAIL`, `ORBIT` in `engine.ts`).
+- No audio code is shipped. The subtitles of a voyage are text only.
+- Tests fix a level with `window.__tier`, which visitors cannot reach from the page.
+- The home title is a plain colour. A gradient clipped to the text of the `h1` does not reach animated letters in Safari, which left the name invisible.
+- V14-MISSION-CONTROL.md and V13-DEEP-SPACE.md describe the former menu and sound; this section replaces them.
+
 ## Tools (no server needed, they read the build from disk)
 - `node scripts/measure.mjs LABEL laptop,phone`: fluidity. `BUILD=<other .next>` measures another version. Do not compare `laptop-cost` across versions: V14.1 may skip frames, which inflates it.
 - `node scripts/failures.mjs`: every graphics mode and breakdown.

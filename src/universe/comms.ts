@@ -1,7 +1,7 @@
 import type { Phase } from './voyage';
 
-/** What the ship says at each movement of a voyage, short enough to be said within it. Works for any project: the name is the only variable. */
-export function announcement(phase: Phase, name: string): string | null {
+/** The line of text shown at each movement of a voyage. Works for any project: the name is the only variable. */
+export function subtitle(phase: Phase, name: string): string | null {
   switch (phase) {
     case 'plot': return `Setting course for ${name}.`;
     case 'burn': return 'Drive ready.';
@@ -11,6 +11,3 @@ export function announcement(phase: Phase, name: string): string | null {
     default: return null;
   }
 }
-/** Names set in capitals are words, not initials; voices would otherwise spell them out. */
-export const sayable = (name: string) => name.replace(/\b[A-Z]{3,}\b/g, word => word[0] + word.slice(1).toLowerCase());
-export const spoken = (phase: Phase, name: string) => announcement(phase, sayable(name));

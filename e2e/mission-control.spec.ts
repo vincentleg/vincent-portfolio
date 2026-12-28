@@ -53,7 +53,7 @@ test('the profile answers the essential questions on one page', async ({ page })
 test('the galaxy is complete before its details have arrived, and still completes without the shared picture', async ({ page }) => {
   test.setTimeout(120000);
   // Everything heavy is held back, as on a poor connection: only the small picture of all the worlds gets through.
-  await page.addInitScript(() => localStorage.setItem('universe-quality', 'lite')); let held = true; const waiting: (() => void)[] = [];
+  await page.addInitScript(() => { Object.assign(window, { __tier: 'lite' }); }); let held = true; const waiting: (() => void)[] = [];
   await page.route(/planets\/(?!all-).*\.avif|\.glb|milky-way-(2048|4096)/, async route => { if (held) await new Promise<void>(done => waiting.push(done)); await route.continue().catch(() => {}); });
   type Lab = { __universe?: { ready: boolean; sites: { slug: string; planet: unknown; coarse: boolean }[] } }; const worlds = (fine = false) => page.evaluate(fine => { const u = (window as unknown as Lab).__universe; return u?.ready ? u.sites.filter(s => s.planet && (!fine || !s.coarse)).length : -1; }, fine);
   const drawn = projects.filter(p => bundle.slugs.includes(p.slug)).length; test.skip(drawn !== projects.length, 'Fixture projects have no painted world.');

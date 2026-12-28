@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { projects } from '../src/lib/projects';
 import { storyOf } from '../src/lib/stories';
 const fixtures = projects.some(p => p.slug.startsWith('fixture-project-'));
-const lite = (page: Page, choice = 'lite') => page.addInitScript(value => { if (!localStorage.getItem('universe-quality')) localStorage.setItem('universe-quality', value); }, choice);
+const lite = (page: Page, choice = 'lite') => page.addInitScript(value => { Object.assign(window, { __tier: value }); }, choice);
 const ready = (page: Page) => expect(page.locator('html')).toHaveAttribute('data-universe', 'ready', { timeout: 25000 });
 const stage = (page: Page) => page.locator('.stage');
 const contained = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
@@ -66,10 +66,18 @@ test('a lost graphics context recovers without losing the page', async ({ page }
   await expect(page.locator('.orbit-name').first()).toBeVisible(); await ready(page); await expect(page.locator('.orbit-name[data-placed]')).toHaveCount(projects.length);
 });
 
-test('view menu: 3D can be switched off, is remembered, and comes back', async ({ page }) => {
-  await lite(page); await page.goto('/'); await ready(page); await page.locator('.quality summary').click(); await page.getByRole('radio', { name: /No 3D/ }).check();
-  await expect(page.locator('html')).toHaveAttribute('data-universe', 'off'); await expect(page.locator('.universe canvas')).toHaveCount(0); await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-universe', 'off');
-  await page.locator('.quality summary').click(); await page.getByRole('radio', { name: /Lite/ }).check(); await ready(page);
+test('no display controls, and choices saved by earlier versions are forgotten', async ({ page }) => {
+  await page.addInitScript(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.setItem('universe-quality', 'off'); localStorage.setItem('universe-view', 'deck'); }); await page.goto('/'); await ready(page);
+  expect(await page.evaluate(() => [localStorage.getItem('universe-quality'), localStorage.getItem('universe-view')])).toEqual([null, null]);
+  for (const route of ['/', '/#galaxy', '/#project-core', '/work', '/about', '/profile']) { await page.goto(route); await expect(page.locator('input[type=radio],.quality,.helm,.helm-camera')).toHaveCount(0); await expect(page.locator('.site-header').getByText('View', { exact: true })).toHaveCount(0); }
+});
+
+test('home: the name stays, large and lit, after its entrance and after a reload', async ({ page }) => {
+  await page.goto('/'); for (const turn of ['first visit', 'reload', 'back from another page']) {
+    if (turn === 'reload') await page.reload(); if (turn === 'back from another page') { await page.goto('/profile'); await page.goBack(); } await page.waitForTimeout(5000);
+    const seen = await page.locator('.threshold h1').evaluate(h => ({ letters: [...h.querySelectorAll('.glyph')].every(g => { const s = getComputedStyle(g), r = g.getBoundingClientRect(); return s.opacity === '1' && s.color === 'rgb(246, 246, 245)' && s.webkitTextFillColor === 'rgb(246, 246, 245)' && r.width > 4 && r.height > 20; }), count: h.querySelectorAll('.glyph').length, above: h.getBoundingClientRect().bottom <= document.querySelector('.threshold-fields')!.getBoundingClientRect().top + 2 }));
+    expect(seen, turn).toEqual({ letters: true, count: 14, above: true });
+  }
 });
 
 test('rotating the device rebuilds the layout', async ({ page, isMobile }) => {

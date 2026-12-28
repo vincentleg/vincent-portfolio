@@ -33,8 +33,6 @@
 .stage[data-flat=true] .arrival-file{display:none}
 @media(max-width:1100px),(max-height:700px),(max-aspect-ratio:86/100){.arrival-file{display:none}.stage[data-kind=focus][data-flying=false] .comms{bottom:34px}}
 @media(max-aspect-ratio:86/100){.arrival-shot{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top;margin:18px 0 8px;border-radius:4px}}
-.helm-camera svg{width:19px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}.helm-camera summary{gap:9px}
-@media(max-width:760px){.helm-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.helm :is(.helm-camera summary,.helm-sound){width:44px;height:44px;min-height:44px;padding:0;justify-content:center}}
 
 /* Who does what */
 .blueprint{margin-top:26px}.blueprint-key{display:flex;flex-wrap:wrap;gap:12px 34px;margin-bottom:30px}.blueprint-key li{display:flex;gap:11px;align-items:center;line-height:1.3;font-weight:520;color:var(--ink)}.blueprint-key small{display:block;font-weight:400;font-size:14.5px;color:var(--quiet)}.blueprint svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
@@ -70,7 +68,6 @@
 .glyph:after{content:attr(data-letter);position:absolute;inset:0;color:#ffd9a0;opacity:0;text-shadow:0 0 .22em #ffb765;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
 .rise-word>span{animation:word-rise 1s calc(var(--i)*70ms + 80ms) var(--out) both}@keyframes word-rise{from{transform:translateY(112%) rotate(4deg)}}
-.threshold h1{animation:none}
 .glyph{animation:glyph-in 1.7s calc(var(--i)*28ms) cubic-bezier(.13,.8,.2,1) backwards}.glyph:after{animation:glyph-light 1.5s calc(var(--i)*75ms + 420ms) ease-in-out both}
 @keyframes glyph-in{from{opacity:0;transform:translate3d(calc(var(--from)*.2em),.12em,0) scaleX(.72)}45%{opacity:1}}@keyframes glyph-light{0%,100%{opacity:0}42%{opacity:.95}}}
 /* Buttons answer the pointer with a passing light; links redraw their line */

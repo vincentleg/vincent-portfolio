@@ -11,7 +11,7 @@ export type StageProject = { slug: string; number: string; name: string; pitch: 
 
 /** The first screen of the homepage: threshold, galaxy and arrival are three readings of one URL. */
 export function Stage({ projects, children }: { projects: StageProject[]; children: ReactNode }) {
-  const place = useUniverse(s => s.place), flying = useUniverse(s => s.flying), status = useUniverse(s => s.status), hover = useUniverse(s => s.hover), last = useUniverse(s => s.last), view = useUniverse(s => s.view), [told, setTold] = useState<string | null>(null);
+  const place = useUniverse(s => s.place), flying = useUniverse(s => s.flying), status = useUniverse(s => s.status), hover = useUniverse(s => s.hover), last = useUniverse(s => s.last), [told, setTold] = useState<string | null>(null);
   const kind = place.kind === 'galaxy' || place.kind === 'focus' ? place.kind : 'threshold', index = place.kind === 'focus' ? projects.findIndex(p => p.slug === place.slug) : -1, project = projects[index];
   const flat = status === 'failed' || status === 'off', drag = useRef<{ x: number; y: number; azimuth: number; tilt: number; moved: boolean } | null>(null), panel = useRef<HTMLElement>(null), keyboard = useRef(false);
   const visit = useCallback((slug: string) => travel(`#project-${slug}`), []), step = useCallback((by: number) => { const next = projects[(index + by + projects.length) % projects.length]; if (next) visit(next.slug); }, [index, projects, visit]);
@@ -37,7 +37,7 @@ export function Stage({ projects, children }: { projects: StageProject[]; childr
   const up = (e: PointerEvent) => { const d = drag.current; drag.current = null; if (!d || d.moved || kind !== 'galaxy' || (e.target as HTMLElement).closest('a,button')) return; const hit = destinationAt(e.clientX, e.clientY); if (hit) visit(hit); };
   const follow = (hash: string) => (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); setUniverse({ hover: null }); travel(hash); };
 
-  return <section id="galaxy" className="stage" data-kind={kind} data-flying={flying} data-flat={flat} data-view={view} aria-label="Portfolio galaxy" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; }} style={{ cursor: hover && kind === 'galaxy' ? 'pointer' : undefined }}>
+  return <section id="galaxy" className="stage" data-kind={kind} data-flying={flying} data-flat={flat} aria-label="Portfolio galaxy" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; }} style={{ cursor: hover && kind === 'galaxy' ? 'pointer' : undefined }}>
     <div className="threshold" inert={kind !== 'threshold'}>{children}
       <div className="threshold-actions"><a className="enter" href="#galaxy" onClick={follow('#galaxy')}><span>Explore the galaxy</span></a><Link className="enter second" href="/about"><span>About me</span></Link><Link className="quiet-link threshold-brief" href="/profile">Two-minute profile</Link></div>
     </div>
@@ -55,7 +55,6 @@ export function Stage({ projects, children }: { projects: StageProject[]; childr
     </article>}
     {project && <aside key={`file-${project.slug}`} className="arrival-file" data-flying={flying} aria-label={`${project.name}, in pictures`} style={{ '--project-accent': project.accent } as CSSProperties}>
       {project.image && <Link href={`/work/${project.slug}`} aria-label={`See ${project.name} in the case study`}><Image src={project.image} alt="" width={640} height={400} sizes="280px"/><span>See the interface</span></Link>}
-      {!flat && <button type="button" className="quiet-link" aria-pressed={view === 'deck'} onClick={() => setUniverse({ view: view === 'deck' ? 'cinematic' : 'deck' })}>{view === 'deck' ? 'Return to the bridge' : 'Watch the star rise'}</button>}
     </aside>}
     {!flat && kind !== 'threshold' ? <Helm/> : flying && <button type="button" className="skip-flight" onClick={() => flightControl.skip()}>Skip</button>}
     <p className="sr-only" aria-live="polite">{flying ? '' : project ? `In orbit of ${project.name}` : kind === 'galaxy' ? `Galaxy: ${projects.length} destinations` : ''}</p>
