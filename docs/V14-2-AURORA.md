@@ -13,4 +13,4 @@ Only the ship changes: its model, its materials, its drive, and the path of the 
 Rebuild (Blender 4.5 LTS): `BLENDER=/path/to/Blender node scripts/forge/index.mjs ship plating`, then `npm run build`, then `node scripts/capture-posters.mjs`.
 
 ## On the site
-`src/universe/ship.ts` loads `ship.glb` or `ship-low.glb` by quality level. The 26 feathers are one instanced mesh per material, placed by `aurora.json`. If the hull textures fail, the hull is plainer; if the model fails, the existing fallback applies.
+`src/universe/ship.ts` loads `ship.glb` or `ship-low.glb` by quality level. The 28 feathers are one instanced mesh per material, placed by `aurora.json`. If the hull textures fail, the hull is plainer; if the model fails, the existing fallback applies.
