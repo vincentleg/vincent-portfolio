@@ -11,7 +11,7 @@ A new ship whose inhabited blades really turn, and one quiet story that links th
 
 Rebuild (made with Blender 5.3): `BLENDER=/path/to/Blender node scripts/forge/index.mjs ship plating`, then `npm run build`, then `node scripts/capture-posters.mjs`.
 
-"LEGUIDE corporation" is lettering on a fictional ship. It is not a company and appears in no biography, title or structured data.
+(Removed in V15.1, see `V15-1-SCULPTED-CORE.md`.) "LEGUIDE corporation" is lettering on a fictional ship. It is not a company and appears in no biography, title or structured data.
 
 ## The rotation
 `spin` in `src/universe/ship.ts` holds one angle for the whole visit: a turn every 32 seconds, moved on by elapsed time. Nothing sets it back: not a camera, a voyage, a page or a change of quality. One blade is stored and drawn three times by instancing, on a rotor; the core, bridge and drive are outside it. With reduced motion it rests. `e2e/orion.spec.ts` checks all of this.

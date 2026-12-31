@@ -13,7 +13,7 @@ test.describe.configure({ timeout: 90000 });
 test('three independent blades, a third of a turn apart, on one rotor; nothing else turns', async ({ page }) => {
   await open(page); const found = await page.evaluate(() => { const { rotor, group } = (window as unknown as Lab).__universe.ship, model = group.children[0], blades = rotor.children.filter(c => c.name.startsWith('blade/')) as (Node3 & { getMatrixAt(i: number, m: unknown): void; matrix: { constructor: new () => { elements: number[] } } })[];
     return { counts: blades.map(b => b.count), angles: blades.slice(0, 1).flatMap(b => [0, 1, 2].map(i => { const m = new b.matrix.constructor(); b.getMatrixAt(i, m); return Math.round(Math.atan2(m.elements[1], m.elements[0]) * 180 / Math.PI); })), surfaces: blades.map(b => b.name), still: model.children.filter(c => c !== rotor && c.name).map(c => c.rotation.z) }; });
-  expect(new Set(found.counts)).toEqual(new Set([3])); expect(found.angles.map(a => (a + 360) % 360)).toEqual([0, 120, 240]); expect(found.surfaces).toContain('blade/ink'); expect(found.still.length).toBeGreaterThan(5); expect(found.still.every(z => z === 0)).toBe(true);
+  expect(new Set(found.counts)).toEqual(new Set([3])); expect(found.angles.map(a => (a + 360) % 360)).toEqual([0, 120, 240]); expect(found.surfaces).toContain('blade/lamp'); expect(found.surfaces, 'no lettering on the hull').not.toContain('blade/ink'); expect(found.still.length).toBeGreaterThan(5); expect(found.still.every(z => z === 0)).toBe(true);
 });
 test('one turn takes 32 seconds, and no camera, voyage or page ever sets it back', async ({ page }) => {
   await open(page); test.skip(await page.evaluate(() => (window as unknown as Lab).__universe.still), 'This machine settled into still frames');
