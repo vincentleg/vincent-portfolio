@@ -158,3 +158,6 @@ playwright-report/
 !.env.example
 
 .DS_Store
+
+# Python leaves compiled copies beside the Blender scripts.
+__pycache__/

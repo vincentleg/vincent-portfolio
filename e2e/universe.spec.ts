@@ -88,8 +88,8 @@ test('rotating the device rebuilds the layout', async ({ page, isMobile }) => {
 test('star chart: opens anywhere, marks the current world, sets a direct course', async ({ page }) => {
   await lite(page); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/#project-core'); await ready(page);
   await page.locator('.arrival').getByRole('button', { name: 'Mission Control' }).click(); const chart = page.getByRole('dialog', { name: 'Mission Control' }); await expect(chart).toBeVisible(); await expect(chart.locator('li')).toHaveCount(projects.length); await expect(chart.locator('[aria-current]')).toContainText(projects[0].name); await expect(chart.locator('[aria-current]')).toContainText('You are here');
-  await chart.locator(`[data-slug="${projects[4].slug}"]`).click(); await chart.getByRole('link', { name: 'Launch voyage' }).click(); await expect(chart).toBeHidden(); await expect(page.locator('.arrival h2')).toHaveText(projects[4].name);
-  await page.goto('/work/amidonia'); await page.locator('.case-explore').getByRole('button', { name: 'Mission Control' }).click(); await page.keyboard.press('Escape'); await expect(chart).toBeHidden(); await page.locator('.case-explore').getByRole('button', { name: 'Mission Control' }).click(); await chart.locator(`[data-slug="${projects[1].slug}"]`).click(); await chart.getByRole('link', { name: 'Launch voyage' }).click(); await expect(page).toHaveURL(new RegExp(`/#project-${projects[1].slug}$`)); await expect(page.locator('.arrival h2')).toHaveText(projects[1].name); expect(await contained(page)).toBeTruthy();
+  await chart.locator(`[data-slug="${projects[4].slug}"]`).click(); await chart.getByRole('link', { name: 'Set course' }).click(); await expect(chart).toBeHidden(); await expect(page.locator('.arrival h2')).toHaveText(projects[4].name);
+  await page.goto('/work/amidonia'); await page.locator('.case-explore').getByRole('button', { name: 'Mission Control' }).click(); await page.keyboard.press('Escape'); await expect(chart).toBeHidden(); await page.locator('.case-explore').getByRole('button', { name: 'Mission Control' }).click(); await chart.locator(`[data-slug="${projects[1].slug}"]`).click(); await chart.getByRole('link', { name: 'Set course' }).click(); await expect(page).toHaveURL(new RegExp(`/#project-${projects[1].slug}$`)); await expect(page.locator('.arrival h2')).toHaveText(projects[1].name); expect(await contained(page)).toBeTruthy();
 });
 
 test('home and galaxy are always one press away', async ({ page }) => {
@@ -114,7 +114,7 @@ test('arrival tells the story, and fits beside the planet', async ({ page, isMob
   test.setTimeout(20000 + projects.length * 4000); await lite(page); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/#project-core');
   for (const p of projects) {
     await page.evaluate(hash => { history.pushState(history.state, '', hash); dispatchEvent(new Event('universe:travel')); }, `#project-${p.slug}`); const s = storyOf(p), panel = page.locator('.arrival'); await expect(panel.locator('h2')).toHaveText(p.name);
-    if (isMobile) { const top = await panel.locator('h2').evaluate(e => e.getBoundingClientRect().top / innerHeight); expect(top, `${p.name} covers the planet`).toBeGreaterThan(.45); await panel.getByRole('button', { name: 'Read the summary' }).click(); }
+    if (isMobile) { const top = await panel.locator('h2').evaluate(e => e.getBoundingClientRect().top / innerHeight); expect(top, `${p.name} covers the planet`).toBeGreaterThan(.45); await panel.getByRole('button', { name: 'Read the briefing' }).click(); }
     for (const part of [s.pitch, s.brief, s.role, s.distinctive]) await expect(panel.locator('.arrival-hook,.arrival-story').getByText(part, { exact: true }).first()).toBeVisible();
     const box = await panel.evaluate(e => { const all = [...e.querySelectorAll('h2,.arrival-actions,.arrival-nav')].map(x => x.getBoundingClientRect()); return { top: Math.min(...all.map(r => r.top)), bottom: Math.max(...all.map(r => r.bottom)), height: innerHeight }; }); expect(box.top, p.name).toBeGreaterThan(56); expect(box.bottom, p.name).toBeLessThanOrEqual(box.height);
   }
@@ -122,7 +122,7 @@ test('arrival tells the story, and fits beside the planet', async ({ page, isMob
 
 test('from a project: planet, galaxy and home, and the galaxy remembers', async ({ page }) => {
   await lite(page); await page.emulateMedia({ reducedMotion: 'reduce' }); const slug = projects[2].slug, name = projects[2].name, open = async () => { await page.goto(`/work/${slug}`); }; const ways = page.locator('.case-hero .case-ways');
-  await open(); await ways.getByRole('link', { name: 'Back to planet' }).click(); await expect(page.locator('.arrival h2')).toHaveText(name);
+  await open(); await ways.getByRole('link', { name: 'Return to orbit' }).click(); await expect(page.locator('.arrival h2')).toHaveText(name);
   await open(); await ways.getByRole('link', { name: 'Back to galaxy' }).click(); await expect(stage(page)).toHaveAttribute('data-kind', 'galaxy'); await expect(page.locator('.orbit-name[data-last=true]')).toContainText(name);
   await page.goBack(); await expect(page.getByRole('heading', { level: 1 })).toHaveText(name); await ways.getByRole('link', { name: 'Home' }).click(); await expect(stage(page)).toHaveAttribute('data-kind', 'threshold');
 });

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { exhaustVertex, localVertex, output } from './glsl';
 import { loadModel, shaded } from './models';
+import { spin } from './ship';
 
 // The bridge and its pilot (scripts/forge/bridge.mjs, pilot.mjs), in metres: the helm seat stands at the origin, the ship travels towards -Z.
 const soft = (t: number) => { const x = THREE.MathUtils.clamp(t, 0, 1); return x * x * (3 - 2 * x); };
@@ -30,8 +31,13 @@ export function createBridge(environment: THREE.Texture, time: { value: number }
   const key = new THREE.DirectionalLight('#b8d0ea', 1), fill = new THREE.HemisphereLight('#c3d3e6', '#241d17', .55), crown = new THREE.PointLight('#ffe0bd', 7, 7, 1.6), desk = new THREE.PointLight('#7fcfff', .55, 1.9, 1.7), rim = new THREE.PointLight('#bfe0ff', 1.6, 4.5, 1.7); key.position.set(1.4, 2.6, -5); key.target.position.set(0, 1, 0); crown.position.set(0, 3.55, 1.1); desk.position.set(0, .98, -.42); rim.position.set(1.5, 2.1, -1.5); group.add(key, key.target, crown, desk, rim); scene.add(fill);
   // ---- Chart
   const gain = { value: 0 }, holo = new THREE.Group(), ink = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const, globe = new THREE.Mesh(new THREE.SphereGeometry(.075, 36, 24), new THREE.ShaderMaterial({ ...ink, vertexShader: exhaustVertex, fragmentShader: chartFragment, uniforms: { uTint: tint, uTime: time, uGain: gain } })), course = new THREE.LineBasicMaterial({ ...ink, color: '#9fdcff' });
-  globe.position.set(0, .09, 0); holo.add(globe); for (const [r, x, z] of [[.13, .25, .1], [.18, -.12, .3], [.24, .06, -.15]]) { const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 80 }, (_, i) => new THREE.Vector3(Math.cos(i / 80 * 6.2832) * r, 0, Math.sin(i / 80 * 6.2832) * r))), course); ring.rotation.set(x, 0, z); ring.position.y = .09; holo.add(ring); }
-  const bead = new THREE.Mesh(new THREE.SphereGeometry(.006, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe3b8').multiplyScalar(2) })); holo.add(bead); holo.position.set(0, .985, -.92); group.add(holo);
+  const orbits = new THREE.Group(); holo.add(orbits); globe.position.set(0, .09, 0); orbits.add(globe); for (const [r, x, z] of [[.13, .25, .1], [.18, -.12, .3], [.24, .06, -.15]]) { const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 80 }, (_, i) => new THREE.Vector3(Math.cos(i / 80 * 6.2832) * r, 0, Math.sin(i / 80 * 6.2832) * r))), course); ring.rotation.set(x, 0, z); ring.position.y = .09; orbits.add(ring); }
+  const bead = new THREE.Mesh(new THREE.SphereGeometry(.006, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe3b8').multiplyScalar(2) })); orbits.add(bead); holo.position.set(0, .985, -.92); group.add(holo);
+
+  // The Odyssey itself, drawn beside its destination: a still core and three blades that turn exactly as the real ones do, above a line saying where it is going.
+  const rib = (k: number, i: number, side: number) => { const t = i / 26, a = k * Math.PI * 2 / 3 + 1.96 * (t - .5) + side * .22, r = .062 + .012 * Math.sin(Math.PI * t); return new THREE.Vector3(.2 * (t - .5), r * Math.cos(a), r * Math.sin(a)); }, helix = [0, 1, 2].flatMap(k => [rib(k, 0, -1), rib(k, 0, 1), rib(k, 26, -1), rib(k, 26, 1), ...Array.from({ length: 26 }, (_, i) => [-1, 1].flatMap(side => [rib(k, i, side), rib(k, i + 1, side)])).flat()]), blades = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(helix), course), axle = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.135, 0, 0), new THREE.Vector3(.13, 0, 0)]), course), twin = new THREE.Group(); twin.add(blades, axle); twin.position.set(-.46, .13, 0); twin.rotation.set(.1, .35, 0); holo.add(twin);
+  const page = document.createElement('canvas'), pen = page.getContext('2d')!, sheet = new THREE.CanvasTexture(page), panel = new THREE.Mesh(new THREE.PlaneGeometry(.60, .15), new THREE.MeshBasicMaterial({ ...ink, map: sheet, color: '#bfe6ff' })); page.width = 704; page.height = 176; sheet.colorSpace = THREE.SRGBColorSpace; sheet.anisotropy = 4; panel.position.set(-.46, -.015, 0); group.add(panel); panel.position.add(new THREE.Vector3(0, .985, -.92)); let written = '';
+  const setNav = (destination: string, state: string) => { const text = `${destination}|${state}`; if (text === written) return; written = text; const face = getComputedStyle(document.body).fontFamily; pen.fillStyle = '#000'; pen.fillRect(0, 0, 704, 176); pen.textAlign = 'center'; pen.fillStyle = '#fff'; let size = 62; do { pen.font = `500 ${size}px ${face}`; size -= 4; } while (pen.measureText(destination).width > 680 && size > 24); pen.fillText(destination, 352, 72); pen.fillStyle = 'rgba(255,255,255,.72)'; pen.font = `400 40px ${face}`; pen.fillText(state, 352, 136); sheet.needsUpdate = true; };
 
   // ---- Pilot
   const bones = new Map<string, THREE.Bone>(), rest = new Map<string, THREE.Quaternion>(), e = new THREE.Euler(), q = new THREE.Quaternion(); let clock = 0, act = 0, glance = 0, glanceTo = 0, glanceAt = 3, reach = 0;
@@ -45,16 +51,16 @@ export function createBridge(environment: THREE.Texture, time: { value: number }
   const load = async () => {
     const low = detail < .9 ? '-low' : '', [room, figure] = await Promise.all([loadModel(`bridge${low}`), loadModel(`pilot${low}`)]); for (const { root, pieces } of [room, figure]) { pieces.forEach(p => { p.mesh.material = surfaces[p.surface]; p.mesh.frustumCulled = false; }); group.add(root); } figure.root.traverse(o => { if (o instanceof THREE.Bone) { bones.set(o.name, o); rest.set(o.name, o.quaternion.clone()); } });
   };
-  const target = new THREE.Color(), sunlight = new THREE.Color('#fff1e0'), beam = new THREE.Color('#9cc4ff'); let travel = 0;
+  const target = new THREE.Color(), sunlight = new THREE.Color('#fff1e0'), beam = new THREE.Color('#9cc4ff'), instrument = new THREE.Color('#79cfff'); let travel = 0;
   return {
-    scene, group, load, setEnvironment: (map: THREE.Texture) => Object.values(surfaces).forEach(m => { if (m instanceof THREE.MeshStandardMaterial) m.envMap = map; }), setDawn: (k: number) => { lit.value = .25 + .75 * k; line.color.copy(lineColor).multiplyScalar(1.25 * (.12 + .88 * k)); warm.color.copy(warmColor).multiplyScalar(1.05 * (.3 + .7 * k)); crown.intensity = 7 * (.3 + .7 * k); },
+    scene, group, load, setNav, setEnvironment: (map: THREE.Texture) => Object.values(surfaces).forEach(m => { if (m instanceof THREE.MeshStandardMaterial) m.envMap = map; }), setDawn: (k: number) => { lit.value = .25 + .75 * k; line.color.copy(lineColor).multiplyScalar(1.25 * (.12 + .88 * k)); warm.color.copy(warmColor).multiplyScalar(1.05 * (.3 + .7 * k)); crown.intensity = 7 * (.3 + .7 * k); },
     /** x, y: where the world stands in the bay. */
-    light: (hex: string, rate: number, x: number, y: number) => { target.set(hex).lerp(sunlight, .45); key.color.lerp(target, rate); key.position.x += (x * 5 - key.position.x) * rate; key.position.y += (2 + y * 2.4 - key.position.y) * rate; },
+    light: (hex: string, rate: number, x: number, y: number) => { tint.value.lerp(target.set(hex).lerp(instrument, .55), rate); target.set(hex).lerp(sunlight, .45); key.color.lerp(target, rate); key.position.x += (x * 5 - key.position.x) * rate; key.position.y += (2 + y * 2.4 - key.position.y) * rate; },
     update: (s: BridgeState) => {
       thrust.value += (s.thrust - thrust.value) * (1 - Math.exp(-s.delta * 4)); warp.value = s.warp; travel += s.delta * (1 + s.warp * 7); animate(s);
       // In the jump, light streams past the bay in slow waves, never in flashes.
       const stream = .5 + .5 * Math.sin(travel * .9) * Math.sin(travel * .37 + 1); key.intensity = (.35 + s.nearness * 1.75) * (1 - s.warp) + s.warp * (1.3 + stream * .8); if (s.warp > .01) key.color.lerp(beam, Math.min(1, s.warp * s.delta * 5)); rim.intensity = 1.3 + s.warp * 2.6 + s.thrust * .7; rim.color.set('#bfe0ff'); desk.intensity = .5 + s.thrust * .35;
-      gain.value += ((s.phase > .2 || s.nearness > .2 ? 1 : .55) - gain.value) * Math.min(1, s.delta * 2); course.opacity = .45 * gain.value; holo.rotation.y = time.value * .06; const a = time.value * .5; bead.position.set(Math.cos(a) * .18, .09 + Math.sin(a) * .05, Math.sin(a) * .18);
+      gain.value += ((s.phase > .2 || s.nearness > .2 ? 1 : .55) - gain.value) * Math.min(1, s.delta * 2); course.opacity = .45 * gain.value; orbits.rotation.y = time.value * .06; blades.rotation.x = spin.angle; (panel.material as THREE.MeshBasicMaterial).opacity = .85 * gain.value; const a = time.value * .5; bead.position.set(Math.cos(a) * .18, .09 + Math.sin(a) * .05, Math.sin(a) * .18);
     },
   };
 }

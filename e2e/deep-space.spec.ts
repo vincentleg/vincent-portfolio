@@ -10,7 +10,7 @@ const setup = async (page: Page, quality = 'balanced') => { await page.addInitSc
 test.describe.configure({ timeout: 90000 });
 
 test('the subtitles of a voyage name the real destination', () => {
-  for (const { name } of projects) { expect(subtitle('plot', name)).toBe(`Setting course for ${name}.`); expect(subtitle('approach', name)).toBe(`Approaching ${name}.`); expect(subtitle('arrived', name)).toBe(`We've reached ${name}. Welcome aboard.`); } expect(subtitle('idle', 'CORE')).toBeNull();
+  for (const { name } of projects) { expect(subtitle('plot', name)).toBe(`Setting course for ${name}.`); expect(subtitle('approach', name)).toBe(`Approaching ${name}.`); expect(subtitle('arrived', name)).toBe('Orbital insertion complete. Mission briefing available.'); } expect(subtitle('idle', 'CORE')).toBeNull();
 });
 
 test('the camera changes place by itself, in flight and in orbit', async ({ page }) => {
