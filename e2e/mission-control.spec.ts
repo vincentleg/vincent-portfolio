@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { blueprints, courseOf, courses } from '../src/lib/blueprints';
-import { readFeed } from '../src/lib/latest';
+import { readFeed } from '../src/lib/feed';
+import { articles, selected, themes } from '../src/lib/notebook';
+import { creditsOf } from '../src/lib/credits';
+import { destinationPosition } from '../src/universe/layout';
 import bundle from '../src/universe/bundle.json';
 import { projects, siteOrigin as origin } from '../src/lib/projects';
 
@@ -23,7 +26,7 @@ test('Mission Control: courses, search, keyboard and departure', async ({ page }
   await expect(page.locator('html')).toHaveAttribute('data-live', ''); await open(); await expect(panel).toBeVisible(); await expect(worlds).toHaveCount(projects.length); await expect(panel.locator('.chart-world')).toHaveCount(projects.length);
   for (const c of courses) { const members = projects.filter(p => courseOf(p) === c.id); await panel.getByRole('button', { name: c.title }).click(); await expect(worlds).toHaveCount(members.length); expect(await worlds.evaluateAll(all => all.map(e => (e as HTMLElement).dataset.slug))).toEqual(members.map(p => p.slug)); }
   await panel.getByRole('button', { name: /^All destinations/ }).click(); const search = panel.getByRole('searchbox'); await search.fill('mongodb'); await expect(worlds.first()).toHaveAttribute('data-slug', 'red-queen'); await search.fill('zzzz'); await expect(panel.getByText('No project matches this search.')).toBeVisible(); await panel.getByRole('button', { name: 'Show all destinations' }).click(); await expect(worlds).toHaveCount(projects.length);
-  await search.fill('steward'); await expect(panel.locator('.mission-file h3')).toHaveText('Steward'); await expect(panel.getByRole('link', { name: 'Open the mission briefing' })).toHaveAttribute('href', '/work/steward'); await search.press('Enter'); await expect(panel).toBeHidden(); await expect(page).toHaveURL(/#project-steward$/); await expect(page.locator('.arrival h2')).toHaveText('Steward');
+  await search.fill('steward'); await expect(panel.locator('.mission-file h3')).toHaveText('Steward'); await expect(panel.getByRole('link', { name: 'Open the mission report' })).toHaveAttribute('href', '/work/steward'); await search.press('Enter'); await expect(panel).toBeHidden(); await expect(page).toHaveURL(/#project-steward$/); await expect(page.locator('.arrival h2')).toHaveText('Steward');
   await open(); await worlds.first().focus(); await page.keyboard.press('ArrowDown'); await expect(panel.locator('.mission-list [aria-pressed=true]')).toBeFocused(); expect(await page.evaluate(() => document.querySelector('.mission')!.scrollWidth <= document.querySelector('.mission')!.clientWidth + 1)).toBe(true);
   const { violations } = await new AxeBuilder({ page }).include('.mission').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze(); expect(violations.map(v => `${v.id}: ${v.nodes[0].target}`)).toEqual([]);
 });
@@ -45,10 +48,10 @@ test('the publication feed gives titles, dates and links, and never the author',
 });
 test('pages read without JavaScript', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false }), page = await context.newPage();
-  for (const route of ['/', '/profile', '/about', '/work', '/work/core']) { await page.goto(route); await expect(page.locator('h1').first(), route).toBeVisible(); const hidden = await page.locator('main p, main h2, main h3').evaluateAll(all => all.filter(e => !e.closest('.stage') && getComputedStyle(e).opacity === '0').length); expect(hidden, route).toBe(0); } await context.close();
+  for (const route of ['/', '/profile', '/about', '/work', '/work/core', '/odyssey']) { await page.goto(route); await expect(page.locator('h1').first(), route).toBeVisible(); const hidden = await page.locator('main p, main h2, main h3').evaluateAll(all => all.filter(e => !e.closest('.stage') && getComputedStyle(e).opacity === '0').length); expect(hidden, route).toBe(0); } await context.close();
 });
 test('the profile answers the essential questions on one page', async ({ page }) => {
-  await page.goto('/profile'); for (const name of ['Experience', 'Expertise, and where it comes from', 'Selected projects', 'Judging, fellowship and education']) await expect(page.getByRole('heading', { name })).toBeVisible(); for (const href of await page.locator('.brief a[href^="/"]').evaluateAll(all => all.map(a => a.getAttribute('href')!))) { const [path, id] = href.split('#'), answer = await page.request.get(path); expect(answer.status(), href).toBe(200); if (id) expect(await answer.text(), href).toContain(`id="${id}"`); }
+  await page.goto('/profile'); for (const name of ['Three areas of work', 'Experience', 'Expertise, and where it comes from', 'Selected projects', 'Judging, fellowship and education']) await expect(page.getByRole('heading', { name })).toBeVisible(); for (const href of await page.locator('.brief a[href^="/"]').evaluateAll(all => all.map(a => a.getAttribute('href')!))) { const [path, id] = href.split('#'), answer = await page.request.get(path); expect(answer.status(), href).toBe(200); if (id) expect(await answer.text(), href).toContain(`id="${id}"`); }
 });
 test('the galaxy is complete before its details have arrived, and still completes without the shared picture', async ({ page }) => {
   test.setTimeout(120000);
@@ -71,10 +74,25 @@ test('Mission Control opens from plain HTML, before any script has arrived', asy
 });
 test('the waiting picture fills the screen, and no page or feed text carries an email address', async ({ page, request }) => {
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); for (const route of ['/', '/#galaxy']) { await page.goto('about:blank'); await page.goto(route); const style = await page.locator('.universe').evaluate(e => { const s = getComputedStyle(e, '::after'); return [s.backgroundSize, s.backgroundPosition, s.backgroundImage.split('url(').length - 1]; }); expect(style).toEqual(['cover, cover', '50% 50%, 50% 50%', 2]); }
-  const pages = [...(await (await request.get('/sitemap.xml')).text()).matchAll(/<loc>([^<]+)/g)].map(m => new URL(m[1]).pathname); expect(pages.length).toBe(projects.length + 4);
+  const pages = [...(await (await request.get('/sitemap.xml')).text()).matchAll(/<loc>([^<]+)/g)].map(m => new URL(m[1]).pathname); expect(pages.length).toBe(projects.length + 5);
   for (const path of [...pages, '/sitemap.xml', '/robots.txt']) for (const headers of [undefined, { RSC: '1' }]) expect((await (await request.get(path, { headers })).text()).match(/[\w.+-]+@[\w-]+\.(com|net|org|fr|io|test)\b/g), path).toBeNull();
   const item = '<item><title>By someone@example.test</title><link>https://notebookfromthevalley.com/a/</link><dc:creator>someone@example.test</dc:creator><pubDate>Mon, 01 Jun 2026 08:00:00 +0000</pubDate><description>Write to someone@example.test today</description></item>'; expect(JSON.stringify(readFeed(item, 1))).not.toContain('@');
 });
 test('field notes list only attendance that is documented', async ({ page }) => {
-  await page.goto('/about'); const notes = page.locator('#field-notes'); await expect(notes).toContainText('NVIDIA GTC'); await expect(notes).not.toContainText(/Google I\/O|Dell Technologies/);
+  await page.goto('/about'); const notes = page.locator('#field-notes'); await expect(notes).toContainText('NVIDIA GTC'); await expect(notes.locator('li', { hasText: 'CES 2026' })).toContainText('Exhibitor'); await expect(notes.locator('li', { hasText: 'Palo Alto' })).toContainText('Speaker'); await expect(notes).not.toContainText(/Google I\/O|Dell Technologies/);
+});
+
+test('the home page shows the chosen articles, and every selected article has been fetched', async ({ page }) => {
+  await page.goto('/'); const shown = page.locator('.writing-list a'); await expect(shown).toHaveCount(selected.length); expect(await shown.evaluateAll(all => all.map(a => new URL((a as HTMLAnchorElement).href).pathname))).toEqual(selected.map(a => `/${a.slug}/`));
+  expect(themes.flatMap(t => t.articles).every(a => articles.includes(a) && a.title && /^\d{4}-\d\d-\d\d$/.test(a.date))).toBe(true);
+});
+test('every project says who did what, and what is still experimental', async ({ page }) => {
+  for (const p of projects.filter(p => blueprints[p.slug])) { const c = creditsOf(p.slug)!; expect(c, p.slug).toBeTruthy(); await page.goto(`/work/${p.slug}`); const text = await page.locator('.credits').innerText(); for (const part of [c.mine, c.works, c.experimental, c.assisted, c.others].filter(Boolean)) expect(text, p.slug).toContain(part!); }
+});
+test('a new project finds its place: no galaxy needs manual positions', () => {
+  const closest = (count: number, portrait: boolean) => { const all = Array.from({ length: count }, (_, i) => destinationPosition(i, count, portrait)); return Math.min(...all.flatMap((a, i) => all.slice(0, i).map(b => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])))); };
+  for (const portrait of [false, true]) for (const count of [5, 10, 12, 13, 14, 16, 20]) expect(closest(count, portrait), `${count} ${portrait}`).toBeGreaterThan(5.2);
+});
+test('the page about the site is reachable from every footer, and is not a world', async ({ page }) => {
+  await page.goto('/'); await page.locator('.footer-bottom').getByRole('link', { name: 'How this site was made' }).click(); await expect(page).toHaveURL(/\/odyssey$/); await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Odyssey, from the inside.'); await expect(page.locator('.making-ships img')).toHaveCount(4); expect(projects.some(p => p.slug === 'odyssey')).toBe(false);
 });

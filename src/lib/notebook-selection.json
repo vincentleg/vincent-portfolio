@@ -1,0 +1,18 @@
+{
+  "home": [
+    "what-an-immersion-tank-taught-me-about-ai",
+    "how-do-you-actually-build-an-ai-factory",
+    "intelligence-is-becoming-abundant-infrastructure-is-not",
+    "ai-energy-and-water-the-sustainability-challenge-nobody-talks-about"
+  ],
+  "themes": {
+    "Artificial intelligence": ["intelligence-is-becoming-abundant-infrastructure-is-not", "cerebras-supernova-the-race-to-make-ai-think-faster", "humanx-walking-through-the-ai-economy"],
+    "Sustainable computing": ["can-more-computing-mean-less-environmental-damage", "a-climate-fellowship-in-the-middle-of-the-ai-boom"],
+    "Immersion cooling": ["what-an-immersion-tank-taught-me-about-ai"],
+    "Data centers": ["how-do-you-actually-build-an-ai-factory", "the-cables-between-the-chips", "building-ai-infrastructure-between-europe-and-silicon-valley"],
+    "Energy infrastructure": ["ai-energy-and-water-the-sustainability-challenge-nobody-talks-about", "why-infrastructure-is-becoming-the-most-important-technology-sector-of-the-ai-era", "why-we-can-build-artificial-intelligence-but-not-a-railway"],
+    "Semiconductors & hardware": ["inside-nvidias-headquarters", "when-a-software-company-needs-a-physical-machine", "cloud-edge-and-the-new-geography-of-intelligence", "the-future-will-not-run-entirely-in-the-cloud"],
+    "Silicon Valley": ["why-silicon-valley-is-called-silicon-valley", "sixteen-months-in-silicon-valley", "what-thirty-hackathons-taught-me-about-silicon-valley"],
+    "Technological progress": ["judging-innovation-beyond-the-pitch", "from-ces-exhibitor-to-innovation-judge", "core-virtual-earth"]
+  }
+}

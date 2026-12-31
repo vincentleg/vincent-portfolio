@@ -1,6 +1,8 @@
-# Vincent Leguide — The Builder’s Universe
+# Vincent Leguide — The Odyssey
 
-A complete Next.js App Router portfolio with a React Three Fiber spiral galaxy, GSAP scroll transitions, reviewed real product media, and five evidence-led project presentations.
+A Next.js portfolio with a 3D galaxy drawn directly with Three.js, and one evidence-led case study per project.
+
+Current documentation: [V16](docs/V16-DISCOVERY.md) (content, articles, adding a project), [V15.1](docs/V15-1-SCULPTED-CORE.md) (ship), [V14.1](docs/V14-1-CINEMATIC.md) (fluidity and recovery). Sections below that mention React Three Fiber or five projects describe the first versions.
 
 ## Run
 

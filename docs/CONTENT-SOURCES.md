@@ -82,3 +82,11 @@ All of it comes from Vincent's brief of that day: CES Innovation Awards® 2027 (
 - Experts in Sustainability is a professional listing, not an award, a certification or a competitive selection.
 - No logos: CTA requires written permission for its marks, and no Globee policy for judges was found.
 
+
+## V16 (December 31, 2026)
+- MBA "Expert Marketing et Chef de Projet", officially awarded in February 2025: Vincent's statement in the V16 brief. This replaces the earlier decision to show no date.
+- Roles at CES 2026 (exhibitor), AI Talks in San Francisco (sponsor representative) and Palo Alto (speaker), HumanX and Cerebras Supernova (attendee), and the Climatebase Fellowship (program, admission, final project): Vincent's own articles on notebookfromthevalley.com, read on this date. Judging methods: "From CES exhibitor to innovation judge" and "Judging innovation beyond the pitch".
+- Google I/O 2026 is described in a recent article but still not listed, pending Vincent's confirmation.
+- AI assistance: co-author lines in the commit history of CORE, ORQO, PLOT TWIST, RED QUEEN, ESCAPE ROOM, AMIDONIA, the Notebook site and this portfolio. None is recorded for Steward and Intent Firewall; Handshake and Wines Horizon could not be checked. Nothing is said about these four.
+- The former ORQO capture showed an email address and company names from a real workspace. It is replaced by the public homepage.
+- No event photograph is published: the pictures of the Notebook come from other photographers, and no confirmed photograph by Vincent was found.

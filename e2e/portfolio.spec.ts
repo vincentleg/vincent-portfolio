@@ -5,7 +5,7 @@ import { groups, pausedProjects, projects } from '../src/lib/projects';
 import { storyOf, wordCount } from '../src/lib/stories';
 import { biography, chapters, convictions, fields, journey, positioning, recognition, contributions } from '../src/lib/profile';
 const real = projects.filter(p => !p.slug.startsWith('fixture-project-'));
-const routes = ['/', '/profile', '/work', '/about', ...projects.map(p => `/work/${p.slug}`)];
+const routes = ['/', '/profile', '/work', '/about', '/odyssey', ...projects.map(p => `/work/${p.slug}`)];
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => { Object.assign(window, { __tier: 'off' }); }); });
 
 test('all routes: status, metadata, media and containment', async ({ page }) => {

@@ -15,9 +15,9 @@ import { locateScript, missionScript } from '@/universe/locate';
 import { stillOf } from '@/universe/stills';
 const archivo = localFont({ src: '../fonts/archivo-latin-standard-normal.woff2', weight: '100 900', declarations: [{ prop: 'font-stretch', value: '62% 125%' }], variable: '--font-archivo', display: 'swap' });
 export const metadata: Metadata = {
-  metadataBase: new URL(siteOrigin), title: { default: 'Vincent Leguide — AI Infrastructure, Sustainability & Innovation', template: '%s — Vincent Leguide' },
-  description: 'Vincent Leguide, French entrepreneur in AI infrastructure, sustainable computing and hardware. Founder of CORE, and innovation judge for CES and the Globee Awards.',
-  icons: { icon: '/icon.svg' }, openGraph: { type: 'website', locale: 'en_US', siteName: 'Vincent Leguide', title: 'Vincent Leguide — AI Infrastructure, Sustainability & Innovation', description: 'From sustainable data centers to Silicon Valley, and now CORE. Explore the projects as worlds, or read the profile in two minutes.' }, twitter: { card: 'summary_large_image' }
+  metadataBase: new URL(siteOrigin), title: { default: 'Vincent Leguide — AI Infrastructure, Business Development & Products', template: '%s — Vincent Leguide' },
+  description: 'Vincent Leguide: AI infrastructure and sustainable computing, international business development, and AI products. Founder of CORE, CES and Globee innovation judge.',
+  icons: { icon: '/icon.svg' }, openGraph: { type: 'website', locale: 'en_US', siteName: 'Vincent Leguide', title: 'Vincent Leguide — AI Infrastructure, Business Development & Products', description: 'From sustainable data centers to Silicon Valley, and now CORE. Explore the projects as worlds, or read the profile in two minutes.' }, twitter: { card: 'summary_large_image' }
 };
 export const viewport: Viewport = { themeColor: '#03050a', viewportFit: 'cover' };
 const destinations = projects.map(({ slug, name, accent, category }) => ({ slug, name, accent, category }));

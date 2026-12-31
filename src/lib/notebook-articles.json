@@ -1,0 +1,137 @@
+{
+ "checked": "2026-12-31",
+ "articles": [
+  {
+   "slug": "what-an-immersion-tank-taught-me-about-ai",
+   "title": "What an Immersion Tank Taught Me About AI",
+   "date": "2026-12-28",
+   "excerpt": "August 2025. Before California, I worked in France in a field where computers run under liquid. It turned out to be a good place from which to watch the AI boom arrive."
+  },
+  {
+   "slug": "how-do-you-actually-build-an-ai-factory",
+   "title": "How Do You Actually Build an AI Factory?",
+   "date": "2026-12-28",
+   "excerpt": "September 15 to 17, 2026. Twelve steps from a customer’s vague request to a hall that computes. The chips are the famous part. The schedule is decided by a transformer, a permit and a pump."
+  },
+  {
+   "slug": "intelligence-is-becoming-abundant-infrastructure-is-not",
+   "title": "Intelligence Is Becoming Abundant. Infrastructure Is Not.",
+   "date": "2026-12-29",
+   "excerpt": "The price of a given piece of machine intelligence halves every few months. A transformer takes two and a half years. In between, how busy are the machines we have?"
+  },
+  {
+   "slug": "ai-energy-and-water-the-sustainability-challenge-nobody-talks-about",
+   "title": "AI, energy and water: most of the bill arrives at the power station",
+   "date": "2026-01-14",
+   "excerpt": "The cooling tower is what people photograph. The larger water footprint of a data center is usually somewhere else, at the plant that powers it."
+  },
+  {
+   "slug": "cerebras-supernova-the-race-to-make-ai-think-faster",
+   "title": "Cerebras Supernova: the race to make AI think faster",
+   "date": "2026-12-27",
+   "excerpt": "August 18, 2026. I met the leaders of Cerebras at Stanford in May, then saw their new machine unveiled in August. Why the speed of an answer is now a contest over memory and power."
+  },
+  {
+   "slug": "humanx-walking-through-the-ai-economy",
+   "title": "HumanX: Walking Through the AI Economy",
+   "date": "2026-12-28",
+   "excerpt": "April 6 to 9, 2026. Four days at Moscone in April 2026, among the people who sell AI, buy it and finance it. A report by someone who works on the machines underneath."
+  },
+  {
+   "slug": "can-more-computing-mean-less-environmental-damage",
+   "title": "Can More Computing Mean Less Environmental Damage?",
+   "date": "2026-12-29",
+   "excerpt": "Yes, under conditions that can be written on a napkin. The arithmetic is short, and the most important column in it is empty."
+  },
+  {
+   "slug": "a-climate-fellowship-in-the-middle-of-the-ai-boom",
+   "title": "A Climate Fellowship in the Middle of the AI Boom",
+   "date": "2026-12-28",
+   "excerpt": "September 2026. In September 2026 I was admitted to the Climatebase Fellowship. Why someone who works on data centers would spend an autumn among people trying to cut emissions."
+  },
+  {
+   "slug": "the-cables-between-the-chips",
+   "title": "The Cables Between the Chips",
+   "date": "2026-12-28",
+   "excerpt": "August 25, 2026. A cluster of a hundred thousand processors spends much of its time waiting for messages. A visit, on paper, to the network that decides how fast AI really is."
+  },
+  {
+   "slug": "building-ai-infrastructure-between-europe-and-silicon-valley",
+   "title": "Building AI infrastructure between Europe and Silicon Valley",
+   "date": "2026-02-13",
+   "excerpt": "Europe has the engineers, the low-carbon power and the heat networks. What it lacks is a way of saying yes quickly to very large machines."
+  },
+  {
+   "slug": "why-infrastructure-is-becoming-the-most-important-technology-sector-of-the-ai-era",
+   "title": "Why infrastructure is becoming the most important technology sector of the AI era",
+   "date": "2026-04-20",
+   "excerpt": "AI is usually sold as software. Follow one request down to the substation and it looks more like heavy industry, with heavy industry’s delivery times."
+  },
+  {
+   "slug": "why-we-can-build-artificial-intelligence-but-not-a-railway",
+   "title": "Why We Can Build Artificial Intelligence but Not a Railway",
+   "date": "2026-12-29",
+   "excerpt": "A data center rose in 122 days. A power line took about 17 years to authorize and under three to build. The interesting question is where the years go."
+  },
+  {
+   "slug": "inside-nvidias-headquarters",
+   "title": "Inside NVIDIA’s Headquarters",
+   "date": "2026-12-28",
+   "excerpt": "August 2025 to December 2026. Two enormous buildings in Santa Clara named after spaceships and made of triangles. What the architecture says about the company that ordered it."
+  },
+  {
+   "slug": "when-a-software-company-needs-a-physical-machine",
+   "title": "When a Software Company Needs a Physical Machine",
+   "date": "2026-12-28",
+   "excerpt": "2002 to today. Some programs end up being sold inside a box. Why that happens, what it takes, and what a team that has only shipped code tends to discover in the wrong order."
+  },
+  {
+   "slug": "cloud-edge-and-the-new-geography-of-intelligence",
+   "title": "Cloud, edge and the new geography of intelligence",
+   "date": "2026-01-19",
+   "excerpt": "Where should an AI model run? Four questions settle most cases: how far, how much, how private and how bad if it stops."
+  },
+  {
+   "slug": "the-future-will-not-run-entirely-in-the-cloud",
+   "title": "The future will not run entirely in the cloud",
+   "date": "2026-01-03",
+   "excerpt": "I work in edge computing, so I have an interest in this argument. Here is the version of it I would defend in front of someone who runs a cloud."
+  },
+  {
+   "slug": "why-silicon-valley-is-called-silicon-valley",
+   "title": "Why Silicon Valley Is Called Silicon Valley",
+   "date": "2026-12-28",
+   "excerpt": "1891 to 1971. The name came from a trade newspaper in January 1971. The place took eighty years, a university with land it could not sell, and one very bad manager."
+  },
+  {
+   "slug": "sixteen-months-in-silicon-valley",
+   "title": "A Year and a Half in Silicon Valley",
+   "date": "2026-12-27",
+   "excerpt": "August 2025 to December 2026. I arrived in August 2025 to work on the machinery of AI, and left on December 15, 2026. An account of what I found, what I built and what did not work out."
+  },
+  {
+   "slug": "what-thirty-hackathons-taught-me-about-silicon-valley",
+   "title": "What thirty hackathons taught me about Silicon Valley",
+   "date": "2026-12-27",
+   "excerpt": "Autumn 2026. I came to California from the hardware side of AI. Then I started spending weekends building software against a clock, about thirty times."
+  },
+  {
+   "slug": "judging-innovation-beyond-the-pitch",
+   "title": "Judging innovation beyond the pitch",
+   "date": "2026-12-27",
+   "excerpt": "September 29, 2026. What counts as proof that something new works? An essay from a year of evaluating other people’s claims, most of them mentioning AI."
+  },
+  {
+   "slug": "from-ces-exhibitor-to-innovation-judge",
+   "title": "From CES exhibitor to innovation judge",
+   "date": "2026-12-27",
+   "excerpt": "January 2026. In January I was at CES to present. By autumn I was evaluating entries for the 2027 Innovation Awards. What changes when you sit on the other side."
+  },
+  {
+   "slug": "core-virtual-earth",
+   "title": "CORE: building a virtual Earth to improve the real one",
+   "date": "2026-12-27",
+   "excerpt": "August to December 2026. From the energy use of data centers to an experimental digital Earth: how CORE began, what the prototype does, and what it would take to make it useful."
+  }
+ ]
+}

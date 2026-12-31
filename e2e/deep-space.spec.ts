@@ -18,7 +18,7 @@ test('the camera changes place by itself, in flight and in orbit', async ({ page
   await page.evaluate(() => { const w = window as unknown as Lab & { __shots: string[] }; w.__shots = []; const look = () => { const s = w.__universe.shot; if (w.__universe.flight && w.__shots.at(-1) !== s) w.__shots.push(s); requestAnimationFrame(look); }; look(); }); await travel(page, `/#project-${projects[1].slug}`);
   await page.waitForFunction(() => (window as unknown as Lab).__universe.flight || (window as unknown as Lab).__universe.still); test.skip(await page.evaluate(() => (window as unknown as Lab).__universe.still), 'This machine settled into still frames');
   await page.waitForFunction(() => !(window as unknown as Lab).__universe.flight, null, { timeout: 30000 }); expect(await page.evaluate(() => (window as unknown as { __shots: string[] }).__shots)).toEqual(['bridge', 'pass', 'bridge', 'chase', 'bridge']);
-  for (const [at, shot] of [[2, 'bridge'], [18, 'exterior'], [34, 'deck'], [57, 'bridge']] as const) { await page.evaluate(t => { (window as unknown as { __universe: { dwell: number } }).__universe.dwell = t; }, at); await page.waitForFunction(s => (window as unknown as Lab).__universe.shot === s, shot, { timeout: 5000 }); }
+  for (const [at, shot] of /* The second world shows its star rising before the outside pass; the first does the reverse. */ [[2, 'bridge'], [18, 'deck'], [34, 'exterior'], [57, 'bridge']] as const) { await page.evaluate(t => { (window as unknown as { __universe: { dwell: number } }).__universe.dwell = t; }, at); await page.waitForFunction(s => (window as unknown as Lab).__universe.shot === s, shot, { timeout: 5000 }); }
   await expect(page.locator('.arrival h2')).toHaveText(projects[1].name); expect(errors).toEqual([]);
 });
 

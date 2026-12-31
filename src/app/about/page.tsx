@@ -27,10 +27,10 @@ export default function About() {
     <header className="cover">
       <h1 aria-label="Vincent Leguide"><span className="cover-first" aria-hidden="true"><Letters of={14}>Vincent</Letters></span> <span className="cover-last" aria-hidden="true"><Letters from={7} of={14}>Leguide</Letters></span></h1>
       <div className="cover-figure"><Image src={cutout} alt="Portrait of Vincent Leguide" sizes="(max-width: 760px) 120vw, 60vw" priority/></div>
-      <div className="cover-foot"><div><p className="cover-fields">{fields}</p><p className="cover-hook">{positioning}</p></div><Link className="quiet-link" href="/profile">Short on time? Profile in brief</Link></div>
+      <div className="cover-foot"><div><p className="cover-fields">{fields}</p><p className="cover-hook">{positioning}</p></div><Link className="quiet-link" href="/profile">Short on time? Two-minute profile</Link></div>
     </header>
     <section id="who" className="prologue" aria-labelledby="who-title"><h2 id="who-title" data-scrub>From the infrastructure behind intelligence to building a vision of my own.</h2><div className="prologue-copy">{biography.map(text => <p key={text} data-rise>{text}</p>)}</div></section>
-    <section id="journey" className="course" aria-labelledby="journey-title"><header><h2 id="journey-title" data-lines>The journey</h2><p data-rise>From the physical infrastructure of computing to Silicon Valley, and then to a venture of my own.</p></header><Meridian moments={journey}/></section>
+    <section id="journey" className="course" aria-labelledby="journey-title"><header><p className="act-number">Captain’s Log</p><h2 id="journey-title" data-lines>The journey</h2><p data-rise>From the physical infrastructure of computing to Silicon Valley, and then to a venture of my own.</p></header><Meridian moments={journey}/></section>
     <section id={infrastructure.id} className="act act-fluid" aria-labelledby={`${infrastructure.id}-title`}><Opening c={infrastructure}/><CoolingLoop/><Copy c={infrastructure}/><Areas c={infrastructure}/><p className="act-close" data-scrub>{infrastructure.closing}</p></section>
     <section id={valley.id} className="act act-fog" aria-labelledby={`${valley.id}-title`}><div className="dawn"><Opening c={valley} lines="drift"/><GoldenGate/></div><Copy c={valley}/><div className="bay-side"><BayMap/></div><Areas c={valley}/><p className="act-close" data-scrub>{valley.closing}</p></section>
     <FieldNotes/>
@@ -42,6 +42,6 @@ export default function About() {
     <section id="recognition" className="honour-hall" aria-labelledby="recognition-title"><header><p className="act-number">Chapter 04</p><h2 id="recognition-title" data-lines>Innovation judging &amp; industry contributions</h2><p data-rise>Evaluating the work of others is one of the best ways to understand where technology is going.</p></header>
       <JudgingWork/><Affiliations/><ContributionList/></section>
     <section id="drive" className="creed" aria-labelledby="drive-title"><div className="creed-portrait" data-unveil><Image src={portrait} alt="" sizes="(max-width: 1000px) 100vw, 42vw"/></div>
-      <div className="creed-text"><p className="act-number">Chapter 05</p><h2 id="drive-title" data-lines>What drives me</h2><p data-rise>Personal convictions, formed by the work above and open to being challenged.</p><ol>{convictions.map(c => <li key={c.title} data-rise><h3>{c.title}</h3><p>{c.text}</p></li>)}</ol><Link className="enter" href="/#galaxy"><span>Explore the galaxy</span></Link></div></section>
+      <div className="creed-text"><p className="act-number">Chapter 05</p><h2 id="drive-title" data-lines>What drives me</h2><p data-rise>Personal convictions, formed by the work above and open to being challenged.</p><ol>{convictions.map(c => <li key={c.title} data-rise><h3>{c.title}</h3><p>{c.text}</p></li>)}</ol><p className="act-links"><Link className="enter" href="/#galaxy"><span>Explore the galaxy</span></Link><Link className="quiet-link" href="/odyssey">How this site was made</Link></p></div></section>
   </div>;
 }
