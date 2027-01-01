@@ -25,7 +25,7 @@ Branch `feature/v14-mission-control`, started from production commit `44cf0fa` (
 - `src/lib/schema.ts`: Person, WebSite, ProfilePage, BreadcrumbList, CreativeWork and Blog. Client work names Vincent as contributor. SoftwareApplication is not used: the prototypes are not commercial applications.
 - `src/app/mission.css`: V14 styles.
 
-After changing a planet: build, start on port 3112, then run `scripts/paint-planets.mjs <slug>`, `scripts/capture-worlds.mjs <slug>`, `scripts/capture-posters.mjs` and `scripts/social-images.mjs`. All accept `BASE_URL`.
+After changing a planet or the number of projects: build, start on port 3112, then run `scripts/paint-planets.mjs <slug>`, `scripts/capture-worlds.mjs <slug>`, `scripts/capture-posters.mjs` and `scripts/social-images.mjs`. All accept `BASE_URL`.
 
 ## Studied and rejected
 - **Recorded voice.** macOS voices do not come with a clear right to redistribute, and good synthetic voices need a paid or external service. The device voice stays; each world gained its own chord.

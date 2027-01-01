@@ -1,5 +1,5 @@
 import { fixtureProjects } from './fixtures';
-export type ProjectGroup = 'AI products & agents' | 'Media & writing' | 'Infrastructure' | 'Web & commerce';
+export type ProjectGroup = 'AI products & agents' | 'Media & writing' | 'Infrastructure' | 'Web & commerce' | 'Research & engineering';
 export type Relation = { slug: string; reason: string };
 export type Project = {
   slug: string; name: string; category: string; status: string; accent: string;
@@ -16,6 +16,8 @@ export type Project = {
   hook: string; summary: string;
   fullName?: string; year?: number; flagship?: boolean; sourceReview?: string;
   layers?: { title: string; text: string }[];
+  /** Year of the captures, when it is not 2026. */
+  captured?: number;
   /** Optional authentic visual. Without one, the project's signature diagram is shown. */
   image?: string; imageAlt?: string; caption?: string;
   gallery: { src: string; alt: string; caption: string }[];
@@ -303,6 +305,43 @@ const entries: Project[] = [
       { capability: 'Administration of content, media and pricing', status: 'Live · internal', evidence: 'Estates, cuvées, variants, pages and media are managed with draft and publish states; pricing stays private.' },
       { capability: 'Content history and backups', status: 'Live · internal', evidence: 'Every content change is versioned with compare and restore; backups capture the SQLite database and media with integrity checks.' },
       { capability: 'Source code', status: 'Private repository', evidence: 'The code is not publicly available.' }
+    ]
+  },
+  {
+    slug: 'forge', name: 'FORGE', fullName: 'Research & Engineering Lab', year: 2026, captured: 2027,
+    group: 'Research & engineering', date: '2026-12', featured: true,
+    category: 'Exoskeletons & human augmentation', status: 'Online · exploratory research, no physical prototype', accent: '#e8694a', sourceReview: 'January 1, 2027',
+    hook: 'Imagine the suit. Then do the math.',
+    summary: 'An independent, civil and non-commercial research program on exoskeletons, wearable robotics, human augmentation and personal aerial mobility. It joins a cinematic 3D armor configurator to a public research institute with sources, numerical studies and open problems.',
+    image: '/media/forge-workshop.webp', imageAlt: 'FORGE workshop: a red and gold mechanical suit stands on a circular platform between two white robotic arms, with other studies displayed in lit alcoves.',
+    caption: 'The workshop, in FORGE 0.4 · January 1, 2027. The suit is a 3D design. It has never been built. The interface is in French.',
+    gallery: [
+      { src: '/media/forge-residence.webp', alt: 'FORGE opening scene: a curved glass residence built into a cliff, with the FORGE title and buttons to enter the workshop or open the institute.', caption: 'The arrival. One button leads to the workshop, the other straight to the research.' },
+      { src: '/media/forge-exploded.webp', alt: 'FORGE configurator in exploded view: helmet, chest plate, arm and leg shells float apart around a wearer in a dark undersuit, above a bench of alternative parts.', caption: 'The bench, in exploded view. Each part can be fitted, replaced or removed on its own.' },
+      { src: '/media/forge-part.webp', alt: 'Detail sheet of the Strata chest plate in FORGE, listing modeled elements, digital dimensions, the closest real technology and unknown data.', caption: 'A part and its data sheet. Mass, strength and fatigue are listed as unknown, because nobody has measured them.' },
+      { src: '/media/forge-institute.webp', alt: 'Overview of the FORGE institute with its counters: 68 sources, 52 read by abstract, 16 open obstacles, 9 numerical studies, 0 physical experiments and 0 results validated by testing.', caption: 'The institute’s front page. The zeros are displayed as clearly as the other figures.' },
+      { src: '/media/forge-library.webp', alt: 'FORGE scientific library with search, filters by department and year, export buttons and a list of publications marked with how much of each was read.', caption: 'The library of 68 publications. Every record says what was actually read.' },
+      { src: '/media/forge-simulation.webp', alt: 'FORGE numerical study of the stress around a fastening hole, with a stress map, calculated values and editable assumptions.', caption: 'One of the nine studies: stress around a fastening hole. Visitors change an assumption and the browser computes again.' },
+      { src: '/media/forge-model.webp', alt: 'Line drawings of the FORGE-AERO digital model seen from the front, the left and above.', caption: 'The digital model. The page states that it is a design model and not a twin, since no physical suit exists.' },
+      { src: '/media/forge-graph.webp', alt: 'FORGE knowledge graph connecting publications, components, technologies, obstacles, hypotheses and numerical studies.', caption: 'The knowledge graph connects each part to its sources, its obstacles and its calculations.' }
+    ],
+    links: [{ label: 'Explore FORGE', href: 'https://forge-research-lab.vercel.app', kind: 'demo' }, { label: 'Open the research institute', href: 'https://forge-research-lab.vercel.app/institut', kind: 'demo' }],
+    stack: ['Three.js', 'React Three Fiber', 'Blender', 'Next.js', 'TypeScript', 'Numerical simulation'],
+    problem: 'Tony Stark’s suit makes flight, strength and endurance look like one problem that a brilliant engineer could solve. Real research is scattered across biomechanics, batteries, materials, heat and safety, and each field meets its own limits. An impressive 3D suit can easily hide those limits, and a list of papers rarely makes anyone want to understand them.',
+    decision: 'Build two sides and keep them connected. The cinematic side lets visitors assemble a suit and see it move. The institute then asks what each part would require in reality, with sources, calculations and the obstacles that remain.',
+    approach: 'The residence, the workshop and the films are rendered in Blender, and the suit, the robotic arms and the platform are drawn in real time over them. The public research base is versioned with the code, so a record appears online only after a deliberate change. The nine numerical studies are small deterministic models that run in the visitor’s browser, and they are tested against known solutions.',
+    next: 'Read the central publications in full, have the requirements reviewed by specialists of each field, and measure or find the values that the studies still assume. Heavier calculations, such as musculoskeletal dynamics and aerodynamics, have been studied but are not connected.',
+    flow: [{ title: 'Imagine', text: 'Start from a capability shown in fiction.' }, { title: 'Research', text: 'Look for what has been published, sold or demonstrated.' }, { title: 'Calculate', text: 'Test the idea in a simple numerical model with stated assumptions.' }, { title: 'Conclude', text: 'Record whether the hypothesis is supported, refuted or still open.' }],
+    ledger: [
+      { capability: 'Cinematic experience and 3D configurator', status: 'Live', evidence: 'Residence, workshop, hall, bench and assembly platform are open without an account. The bench uses 53 models of parts for 23 locations on the body.', href: 'https://forge-research-lab.vercel.app/lab' },
+      { capability: 'Scientific library', status: 'Live · abstracts only', evidence: '68 publications, counted in the code and on the public site on January 1, 2027. 52 were read by their abstract and none in full.', href: 'https://forge-research-lab.vercel.app/institut/bibliotheque' },
+      { capability: 'Research records', status: 'Counted', evidence: 'The base holds 191 records: publications, patents, technologies, organizations, obstacles, requirements, hypotheses and others. 184 are open to visitors; the rest are internal.', href: 'https://forge-research-lab.vercel.app/institut' },
+      { capability: 'Institute and departments', status: 'Live', evidence: 'Ten scientific departments, and a menu of 23 sections that all answered on January 1, 2027.', href: 'https://forge-research-lab.vercel.app/institut/departements' },
+      { capability: 'Nine numerical studies', status: 'Live · simple models', evidence: 'Mass, joint effort, walking cost, range of motion, stress, endurance, heat, robot reach and hovering power. Each page states its method and its limits.', href: 'https://forge-research-lab.vercel.app/institut/simulations' },
+      { capability: 'Hypotheses', status: 'Numerical verdicts only', evidence: 'Of nine hypotheses, two are supported by a calculation, three are refuted, one is inconclusive and three remain to be studied.', href: 'https://forge-research-lab.vercel.app/institut/hypotheses' },
+      { capability: 'Physical prototype and experiments', status: 'None', evidence: 'No suit has been built and no physical test has been carried out. The site displays zero experiments and zero results validated by testing.', href: 'https://forge-research-lab.vercel.app/institut/experiences' },
+      { capability: 'Flight and assembly sequences', status: 'Cinematic', evidence: 'They are animations. The interface describes the flight as a film sequence with no aeronautical value.', href: 'https://forge-research-lab.vercel.app/lab' },
+      { capability: 'Source code', status: 'Private repository', evidence: 'Reviewed locally for this case study. The code is not publicly available.' }
     ]
   }
 ];

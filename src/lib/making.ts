@@ -26,7 +26,7 @@ export const sections: { id: string; title: string; lead: string; points: { titl
   ] },
   { id: 'performance', title: 'Light enough to stay smooth', lead: 'The site guesses what a device can draw, then corrects itself by measuring real frame times.', points: [
     { title: 'Three levels of detail', text: 'Resolution, smoothing and rhythm go down one step at a time, and back up. The result is remembered for a week, on the device only.' },
-    { title: 'The whole galaxy in one small picture', text: 'A single image of 164 KB holds every world, so the galaxy is complete before the sharper maps arrive.' },
+    { title: 'The whole galaxy in one small picture', text: 'A single image of 189 KB holds every world, so the galaxy is complete before the sharper maps arrive.' },
     { title: 'No surprise compilation', text: 'Shaders are compiled one at a time and rehearsed off screen, so the first departure does not freeze.' },
     { title: 'Nothing drawn for nobody', text: 'Rendering stops when the tab is hidden or when a page covers the scene.' },
   ] },

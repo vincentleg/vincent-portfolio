@@ -36,8 +36,15 @@ vec4 gas(vec3 p){ // height, band, storm
   vec3 s = vec3(q.x, q.y * 1., q.z) * 2.; float w = fbm(s * vec3(1.4, 5., 1.4) + uSeed, 6) - .5; float w2 = fbm(s * vec3(3., 13., 3.) + w * 3. + uSeed, 7) - .5; float lat = q.y + w * .1 + w2 * .035;
   float band = fbm(vec3(lat * 7.5, uSeed, 1.), 5), fine = fbm(vec3(q.x * 2.4, lat * 46., q.z * 2.4) + w2 * 5., 7);
   return vec4(band * .72 + fine * .32, band, w2, fine); }
+#ifdef PLATES
+// Armour: x = distance to the seam, y = which plate, z = distance to the panel lines inside it, w = region, so that each metal covers whole areas.
+vec4 plates(vec3 p){ vec3 q = p * vec3(3.1, 4.3, 3.1) + uSeed, i = floor(q), f = fract(q), own = vec3(0.); float a = 9., b = 9.; for(int x = -1; x <= 1; x++) for(int y = -1; y <= 1; y++) for(int z = -1; z <= 1; z++){ vec3 g = vec3(x, y, z), o = .2 + .6 * hash33(i + g); float d = length(g + o - f); if(d < a){ b = a; a = d; own = i + g; } else if(d < b) b = d; }
+  float id = hash31(own + 4.7); vec3 way = normalize(hash33(own + 9.) - .5), side = normalize(cross(way, p)); float one = abs(fract(dot(p, way) * 6.5 + id) - .5), two = abs(fract(dot(p, side) * 4. + id * 3.) - .5) + step(.5, hash31(own + 2.)) * .5; return vec4(b - a, id, min(one / 6.5, two / 4.), noised(own * .42 + 3.).x * .75 + id * .25); }
+#endif
 float height(vec3 p){
-#if KIND == 0
+#ifdef PLATES
+  vec4 a = plates(p); return .3 + smoothstep(.008, .05, a.x) * .16 + a.y * .03 + smoothstep(.0, .004, a.z) * .03;
+#elif KIND == 0
   vec2 uv = toMap(p); return dot(textureLod(uDay, uv, 0.).rgb, vec3(.4, .5, .1)) * .5;
 #elif KIND == 1
   vec3 q = p * 1.55 + uSeed; vec3 w = vec3(fbm(q + 4.1, 5), fbm(q + 9.7, 5), fbm(q + 1.3, 5)) - .5; float base = fbm(q + w * 1.5, 7), mount = ridged(p * 3.6 + w * 1.3 + uSeed, 9), rough = eroded(p * 7. + uSeed, 10);
@@ -82,7 +89,13 @@ void main(){
   #elif KIND == 4
     vec4 g = gas(p); float k = clamp((g.x - .32) * 1.75, 0., 1.); c = mix(uC0, uC1, smoothstep(.0, .3, k)); c = mix(c, uC2, smoothstep(.24, .5, k)); c = mix(c, uC3, smoothstep(.46, .72, k)); c = mix(c, uC4, smoothstep(.7, .95, k + g.z * .5)); c *= .86 + g.w * .3; c = mix(c, uC1, smoothstep(.72, .98, lat) * .6);
   #else
+    #ifdef PLATES
+    // Lacquered red first, gold next, bare titanium for the rest; the brushing follows each plate.
+    vec4 a = plates(p); vec3 way = normalize(hash33(vec3(a.y * 91., 3., 7.)) - .5); float brushed = noised(vec3(dot(p, way) * 420., a.y * 60., 1.)).x, seam = smoothstep(.008, .03, a.x), worn = fbm(p * 26. + uSeed, 5), red = step(a.w, .53), gold = step(.53, a.w) * step(a.w, .66);
+    c = mix(mix(uC3, uC2, gold), uC1, red); c *= mix(.5 + .36 * brushed, .8 + .12 * brushed, red) * (.72 + .5 * a.y); c *= .62 + .62 * vary; c = mix(c, uC3 * .55, smoothstep(.56, .7, worn) * smoothstep(.1, .03, a.x) * .7); c *= mix(.42, 1., smoothstep(.0006, .003, a.z)); c = mix(uC0, c, seam); gloss = seam * (.5 + .35 * brushed) * smoothstep(.85, .45, worn);
+    #else
     float up = (h - uSea) / max(.001, 1. - uSea); vec3 ground = mix(uC1, uC2, smoothstep(.02, .28, up + (vary - .5) * .3)); ground = mix(ground, uC3, smoothstep(.25, .5, up + (vary - .5) * .22)); ground = mix(ground, uC4, smoothstep(.46, .66, up)); vec3 plots = floor(p * 46.) ; ground *= mix(1., .72 + .55 * hash31(plots), smoothstep(.34, .06, up) * .5) * (.74 + .52 * vary); c = mix(mix(uC0, uC1, .4 * smoothstep(uSea - .1, uSea, h)), ground, land); gloss = 1. - land;
+    #endif
   #endif
   #if PASS == 0
   gl_FragColor = vec4(sqrt(max(c, 0.)), 1.);
@@ -108,6 +121,8 @@ void main(){
     #endif
   #elif KIND == 3
     glow = smoothstep(.36, .2, h);
+  #elif defined(PLATES)
+    vec4 seams = plates(p); glow = smoothstep(.02, .002, seams.x) * (.12 + 1. * smoothstep(.36, .66, fbm(p * 2.4 + uSeed + 9., 5)));
   #elif KIND == 5
     vec3 q = p; vec2 net = cells(p * 5. + uSeed), local = cells(p * 15. + uSeed); float trunk = smoothstep(.013, .0, net.y - net.x), feeder = smoothstep(.018, .0, local.y - local.x), busy = smoothstep(.34, .62, fbm(p * 3.2 + uSeed + 40., 5)); glow = land * clamp((trunk * .8 + feeder * .3 + lights(p, land, 34.) * 1.1 + smoothstep(.075, .015, net.x)) * (.15 + busy), 0., 1.);
   #endif

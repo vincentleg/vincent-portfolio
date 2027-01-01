@@ -2,7 +2,7 @@ import type { Project } from '@/lib/projects';
 
 /** Geology of the painted surface. */
 export type Kind = 'earth' | 'terra' | 'arid' | 'ice' | 'gas' | 'grid';
-export type Companion = 'cities' | 'collector' | 'fragments' | 'chase' | 'tiltedRing' | 'buoys' | 'twin' | 'halo' | 'pair' | 'archive' | 'moons' | 'none';
+export type Companion = 'cities' | 'collector' | 'fragments' | 'chase' | 'tiltedRing' | 'buoys' | 'twin' | 'halo' | 'pair' | 'archive' | 'armour' | 'moons' | 'none';
 export type Identity = {
   kind: Kind; size: number;
   /** Lowland (or sea) to summit. */
@@ -18,7 +18,7 @@ export type Identity = {
   /** Angle between the sun and the viewer on arrival, in degrees. Small is full light, large is a crescent. */
   phase: number;
   ring?: { inner: number; outer: number; a: string; b: string; opacity: number; tilt: [number, number]; grain?: number };
-  variant?: 'VINES' | 'VEINS' | 'SCRIPT';
+  variant?: 'VINES' | 'VEINS' | 'SCRIPT' | 'PLATES';
   /** Strength of the polar lights. */
   aurora?: number; companion: Companion;
   /** One line describing the world, shown with the destination. */
@@ -39,6 +39,7 @@ const authored: Record<string, Identity> = {
   steward: { kind: 'gas', size: 2.1, colors: ['#24405f', '#5b7c9e', '#a5bccd', '#dfe3df', '#fbf6ea'], light: '#000000', night: 0, always: 0, air: '#a9cdf5', haze: .65, airStrength: 0.51, sea: 0, relief: .015, clouds: [0, 0.12, 0], cloudTint: '#ffffff', tilt: .42, turn: 0, phase: 68, aurora: .22, ring: { inner: 1.35, outer: 2.2, a: '#8a97a5', b: '#f1ece0', opacity: .92, tilt: [.42, .1] }, companion: 'moons', world: 'A giant that keeps every path in balance' },
   'notebook-from-the-valley': { kind: 'arid', size: 1.7, colors: ['#101d33', '#34475f', '#b8aa8b', '#e6d9ba', '#fdf8ea'], light: '#ffd58a', night: 3, always: .1, air: '#ffe2ae', haze: .6, airStrength: 0.41, sea: 0, relief: .07, clouds: [0.35, 0.3, 0], cloudTint: '#fffaf0', tilt: -.2, turn: 2.8, phase: 64, ring: { inner: 1.5, outer: 1.68, a: '#d8c69c', b: '#fff6dc', opacity: .5, tilt: [.24, -.3], grain: .6 }, variant: 'SCRIPT', companion: 'archive', world: 'A world of ink and paper, its ideas joined by light' },
   'wines-horizon': { kind: 'terra', size: 1.95, colors: ['#06202a', '#39461f', '#84803a', '#a9733c', '#f0e2c6'], light: '#ffcf8a', night: 1.8, always: 0, air: '#ffc58a', haze: .55, airStrength: 0.58, sea: .43, relief: .085, clouds: [0.42, 0, 0], cloudTint: '#fff2df', tilt: .3, turn: 1.9, phase: 78, variant: 'VINES', companion: 'moons', world: 'Terraced hills in the last light of day' },
+  forge: { kind: 'grid', size: 1.9, colors: ['#0b0a0c', '#8e1216', '#b98534', '#878b93', '#e9e4da'], light: '#ff9a45', night: 2.2, always: .22, air: '#ffb489', haze: .28, airStrength: 0.34, sea: 0, relief: .05, clouds: [0, 0, 0], cloudTint: '#ffffff', tilt: .26, turn: .8, phase: 64, variant: 'PLATES', companion: 'armour', world: 'A world plated in red, gold and titanium, still being assembled' },
 };
 
 const hash = (text: string) => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);

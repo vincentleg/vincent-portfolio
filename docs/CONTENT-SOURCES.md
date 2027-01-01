@@ -90,3 +90,13 @@ All of it comes from Vincent's brief of that day: CES Innovation Awards® 2027 (
 - AI assistance: co-author lines in the commit history of CORE, ORQO, PLOT TWIST, RED QUEEN, ESCAPE ROOM, AMIDONIA, the Notebook site and this portfolio. None is recorded for Steward and Intent Firewall; Handshake and Wines Horizon could not be checked. Nothing is said about these four.
 - The former ORQO capture showed an email address and company names from a real workspace. It is replaced by the public homepage.
 - No event photograph is published: the pictures of the Notebook come from other photographers, and no confirmed photograph by Vincent was found.
+
+## FORGE (January 1, 2027)
+- Read in the project (version 0.4.0) without changing it, then compared with the public site https://forge-research-lab.vercel.app the same day.
+- 68 publications, 10 departments, 9 numerical studies, 53 models of parts and 23 locations on the body: counted in the code. 52 publications read by abstract, none in full: shown on the public overview.
+- 191 research records in total, 184 published.
+- Sections: the brief said 16. The public menu lists 23 and all of them answered, so 23 is published.
+- Hypotheses: 2 supported, 3 refuted, 1 inconclusive, 3 to study.
+- Creation date, founder role, civil and non-commercial status: Vincent's brief of that day.
+- AI assistance: co-author lines in the commit history.
+- The repository is private and is not linked.

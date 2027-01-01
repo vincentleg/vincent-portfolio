@@ -90,5 +90,41 @@
   "/media/orqo-public-home.webp": {
     "width": 1800,
     "height": 1125
+  },
+  "/media/forge-workshop.webp": {
+    "width": 1800,
+    "height": 1013
+  },
+  "/media/forge-residence.webp": {
+    "width": 1800,
+    "height": 1013
+  },
+  "/media/forge-exploded.webp": {
+    "width": 1800,
+    "height": 1013
+  },
+  "/media/forge-part.webp": {
+    "width": 1800,
+    "height": 1013
+  },
+  "/media/forge-institute.webp": {
+    "width": 1800,
+    "height": 1125
+  },
+  "/media/forge-library.webp": {
+    "width": 1800,
+    "height": 1125
+  },
+  "/media/forge-simulation.webp": {
+    "width": 1800,
+    "height": 1125
+  },
+  "/media/forge-model.webp": {
+    "width": 1800,
+    "height": 1125
+  },
+  "/media/forge-graph.webp": {
+    "width": 1800,
+    "height": 1125
   }
 }

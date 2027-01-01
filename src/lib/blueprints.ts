@@ -18,6 +18,21 @@ export type Blueprint = {
   limits: string[];
 };
 export const blueprints: Record<string, Blueprint> = {
+  forge: {
+    goal: 'Find out what a civil exoskeleton could really become, one part at a time.',
+    parts: [
+      { by: 'person', name: 'A question from fiction', text: 'A capability seen on screen, such as strength, flight or a compact source of energy, becomes a question that can be studied.' },
+      { by: 'code', name: 'The 3D bench', text: 'The visitor assembles a suit from separate parts, and written rules reject the combinations that cannot work together.' },
+      { by: 'data', name: 'The research base', text: 'Publications, patents, technologies and obstacles are linked to the parts they concern, with a level of evidence.' },
+      { by: 'code', name: 'Numerical studies', text: 'Nine simple models run in the browser. The same inputs always give the same result.' },
+      { by: 'person', name: 'A cautious conclusion', text: 'A hypothesis is supported, refuted or left open. None is called validated without a physical test.' },
+    ],
+    choices: [
+      { problem: 'A spectacular suit can pass for a working machine.', choice: 'Nine levels of evidence separate fiction, calculation, published research and physical testing. They are never mixed.' },
+      { problem: 'Negative results are easy to leave out.', choice: 'Refuted hypotheses stay online with the calculation that contradicts them.' },
+    ],
+    limits: ['No physical prototype and no experimental validation', 'No publication has been read in full yet', 'The studies are simple models, and some inputs are assumptions', 'The site is in French only'],
+  },
   core: {
     goal: 'Let people and AI agents solve real problems on the same map.',
     parts: [
@@ -205,8 +220,9 @@ export const blueprintOf = (slug: string): Blueprint | null => blueprints[slug] 
 export const courses = [
   { id: 'flagship', title: 'Flagship venture', note: 'The company I am building' },
   { id: 'agents', title: 'AI & agents', note: 'Prototypes that keep AI accountable' },
+  { id: 'research', title: 'Research & engineering', note: 'An independent laboratory' },
   { id: 'digital', title: 'Digital experiences', note: 'Websites designed for others' },
   { id: 'media', title: 'Media & writing', note: 'Notes on the industry' },
 ] as const;
 export type CourseId = typeof courses[number]['id'];
-export const courseOf = (p: { flagship?: boolean; group: string }): CourseId => p.flagship ? 'flagship' : p.group === 'Web & commerce' ? 'digital' : p.group === 'Media & writing' ? 'media' : 'agents';
+export const courseOf = (p: { flagship?: boolean; group: string }): CourseId => p.flagship ? 'flagship' : p.group === 'Web & commerce' ? 'digital' : p.group === 'Media & writing' ? 'media' : p.group === 'Research & engineering' ? 'research' : 'agents';

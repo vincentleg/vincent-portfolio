@@ -69,6 +69,18 @@ function Amidonia() {
   </svg>;
 }
 
+// Nine levels of evidence, from fiction to an independently validated prototype. FORGE's own work stops at the fourth.
+function Forge() {
+  const at = (i: number) => [38 + i * 36, 238 - i * 21] as const;
+  return <svg viewBox="0 0 400 300">
+    <path className="sig-branch" d={`M${Array.from({ length: 9 }, (_, i) => `${at(i)[0]} ${at(i)[1]}h36`).join('L')}`}/>
+    <path className="sig-chosen" d={`M${Array.from({ length: 4 }, (_, i) => `${at(i)[0]} ${at(i)[1]}h36`).join('L')}`}/>
+    <g className="sig-ends">{[0, 1, 2, 3].map(i => <circle key={i} cx={at(i)[0] + 18} cy={at(i)[1] - 12} r="4"/>)}</g>
+    <g className="sig-side">{[4, 5, 6, 7, 8].map(i => <circle key={i} cx={at(i)[0] + 18} cy={at(i)[1] - 12} r="4"/>)}</g>
+    <g className="sig-label"><T x={38} y={262}>FICTION</T><T x={176} y={200}>CALCULATION</T><T x={200} y={92} a="end">PUBLISHED BY OTHERS</T><T x={362} y={36} a="end">PHYSICAL TEST: NOT REACHED</T><T x={200} y={292} a="middle">NINE LEVELS OF EVIDENCE</T></g>
+  </svg>;
+}
+
 // Fallback for projects without a bespoke diagram: an orbit around a core, labelled with the project's group.
 function Generic({ label }: { label: string }) {
   return <svg viewBox="0 0 400 300">
@@ -80,7 +92,7 @@ function Generic({ label }: { label: string }) {
   </svg>;
 }
 
-const map: Record<string, () => React.ReactElement> = { amidonia: Amidonia, orqo: Orqo, 'intent-firewall': Intent, handshake: Handshake, steward: Steward, 'notebook-from-the-valley': Notebook };
+const map: Record<string, () => React.ReactElement> = { forge: Forge, amidonia: Amidonia, orqo: Orqo, 'intent-firewall': Intent, handshake: Handshake, steward: Steward, 'notebook-from-the-valley': Notebook };
 
 export function Signature({ slug, caption = true, className = '', fallbackLabel = 'Project' }: { slug: string; caption?: boolean; className?: string; fallbackLabel?: string }) {
   const Diagram = map[slug];

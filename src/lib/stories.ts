@@ -17,6 +17,28 @@ export type Story = {
 };
 
 const stories: Record<string, Story> = {
+  forge: {
+    pitch: 'A cinematic 3D armor workshop, connected to real research on exoskeletons and human mobility.',
+    brief: 'FORGE starts from Tony Stark’s ambition in Iron Man and asks what science could really make of it. Visitors assemble a mechanical suit in 3D, then enter an institute that studies each part: publications, numerical simulations, open obstacles. It is an independent, civil and non-commercial program. No physical prototype exists.',
+    role: 'Founder, designer and developer',
+    distinctive: 'Its own calculations have already refuted three of its hypotheses, and it says so.',
+    overview: [
+      'I created FORGE on December 31, 2026, as an independent, civil and non-commercial research program. Its subjects are exoskeletons, wearable robotics, human augmentation and personal aerial mobility. Its starting point is a work of fiction: the technological ambition of Tony Stark in Iron Man.',
+      'The project has two sides. The first is a cinematic 3D experience, with a residence above the ocean, a robotic workshop and a configurator where a suit is assembled part by part. The second is a research institute, with ten departments, a library of 68 publications and nine numerical studies that visitors can run.',
+      'One side raises the question, the other examines it. FORGE remains exploratory research: there is no physical prototype, and nothing has been validated by experiment.',
+    ],
+    contribution: 'I founded FORGE and set its direction: a civil and unarmed program, sources for every claim, and limits shown openly. I designed the experience, the suits, the interface and the structure of the institute, then developed the site, from the 3D scenes to the numerical studies. The publications it relies on belong to their authors.',
+    solution: [
+      { title: 'A suit built part by part', text: 'The wearer starts without armor. On the bench, 53 models of parts cover 23 locations on the body, from the boots to the visor, with rules that block incompatible combinations.' },
+      { title: 'A sequence worthy of a film', text: 'Robotic arms fit the chosen parts, the suit takes off along the coast, returns and is taken apart. The interface presents the flight as cinema, not as engineering.' },
+      { title: 'An institute behind the scenes', text: 'Ten departments cover robotics, aerospace, materials, energy, interfaces, embedded computing, manufacturing, safety, heat and human physiology. The base holds 191 research records, 184 of them public.' },
+      { title: 'A library that admits what it has read', text: '68 publications can be searched, filtered and exported. 52 were read by their abstract and none in full, and every record says which.' },
+      { title: 'Nine studies to run', text: 'Visitors change a mass, a battery or a thickness and see the result: the cost of walking in armor, the heat of a sealed enclosure, the power needed to hover.' },
+      { title: 'Feasibility, including bad news', text: 'Sixteen obstacles stay open. In the calculations, the elbow locks too early, and a 25 kg battery cannot keep an equipped wearer in the air for ten minutes.' },
+    ],
+    results: 'FORGE 0.4 is online and open without an account, in French. It is exploratory research: no suit has been built, no physical test has been carried out, and no result has been validated by experiment. The studies are simple models that help choose the next question.',
+    seo: { title: 'FORGE: Exoskeleton Research & 3D Armor Lab', description: 'FORGE is Vincent Leguide’s independent research program on exoskeletons and human augmentation: a 3D armor configurator and an institute with 68 publications and 9 numerical studies.' },
+  },
   core: {
     pitch: 'A shared 3D Earth where people and AI agents investigate real problems together.',
     brief: 'CORE is the venture I am building from the ground up. It places people and specialized AI agents on the same 3D Earth, in front of the same evidence, so they can investigate a local problem, compare possible responses in simulation and disagree in the open. An early public prototype is online, with San Francisco as its first demonstration environment.',

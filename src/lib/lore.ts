@@ -12,5 +12,6 @@ const lines: Record<string, string> = {
   steward: 'A giant that keeps every path in balance, for the moment a plan collapses and its purpose has to be saved.',
   'notebook-from-the-valley': 'A world of ink and paper, for a record of how the AI industry looks from the ground.',
   'wines-horizon': 'Terraced hills in the last light of day, for family wine estates and the professionals who buy from them.',
+  forge: 'A world plated in red, gold and titanium, for a laboratory that asks what a suit from the cinema would take in reality.',
 };
 export const loreOf = (slug: string) => lines[slug] ?? null;
