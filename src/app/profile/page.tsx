@@ -9,7 +9,7 @@ import { chapters, directory, fields, journey, recognition, strands } from '@/li
 import { projects } from '@/lib/projects';
 import { graph, profileSchema } from '@/lib/schema';
 const title = 'Two-minute profile', description = 'Vincent Leguide at a glance: AI infrastructure, sustainable computing and US business development, founder of CORE, CES and Globee innovation judge, Climatebase Fellow.';
-export const metadata: Metadata = { alternates: { canonical: '/profile' }, title, description, openGraph: { url: '/profile', title: `${title} — Vincent Leguide`, description } };
+export const metadata: Metadata = { alternates: { canonical: '/profile' }, robots: { index: false, follow: true }, title, description, openGraph: { url: '/profile', title: `${title} — Vincent Leguide`, description } };
 const chosen = ['core', 'orqo', 'red-queen', 'amidonia', 'wines-horizon'], selected = chosen.flatMap(slug => projects.find(p => p.slug === slug) ?? []);
 /** The two-minute reading, for people who came with a question rather than for a voyage. */
 export default function Profile() {

@@ -11,7 +11,7 @@ import { storyOf } from '@/lib/stories';
 import { identityOf } from '@/universe/identities';
 import { Stage } from '@/universe/stage';
 import { stillOf } from '@/universe/stills';
-export const metadata: Metadata = { alternates: { canonical: '/' }, openGraph: { url: '/' } };
+export const metadata: Metadata = { alternates: { canonical: '/' }, openGraph: { type: 'website', locale: 'en_US', siteName: 'Vincent Leguide', url: '/' } };
 export default function Home() {
   const stage = projects.map(p => { const { pitch, brief, role, distinctive } = storyOf(p); return { slug: p.slug, number: p.number, name: p.name, pitch, brief, role, distinctive, category: p.category, status: p.status, year: p.date.slice(0, 4), stack: p.stack, image: p.image ?? null, accent: p.accent, world: identityOf(p).world, lore: loreOf(p.slug), still: stillOf(p.slug), destination: projectDestination(p) }; });
   return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: graph(homeSchema) }}/>

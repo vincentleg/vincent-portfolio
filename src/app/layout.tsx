@@ -15,9 +15,9 @@ import { locateScript, missionScript } from '@/universe/locate';
 import { stillOf } from '@/universe/stills';
 const archivo = localFont({ src: '../fonts/archivo-latin-standard-normal.woff2', weight: '100 900', declarations: [{ prop: 'font-stretch', value: '62% 125%' }], variable: '--font-archivo', display: 'swap' });
 export const metadata: Metadata = {
-  metadataBase: new URL(siteOrigin), title: { default: 'Vincent Leguide — AI Infrastructure, Business Development & Products', template: '%s — Vincent Leguide' },
-  description: 'Vincent Leguide: AI infrastructure and sustainable computing, international business development, and AI products. Founder of CORE, CES and Globee innovation judge.',
-  icons: { icon: '/icon.svg' }, openGraph: { type: 'website', locale: 'en_US', siteName: 'Vincent Leguide', title: 'Vincent Leguide — AI Infrastructure, Business Development & Products', description: 'From sustainable data centers to Silicon Valley, and now CORE. Explore the projects as worlds, or read the profile in two minutes.' }, twitter: { card: 'summary_large_image' }
+  metadataBase: new URL(siteOrigin), title: { default: 'Vincent Leguide — AI Infrastructure, Business & Products', template: '%s — Vincent Leguide' },
+  description: 'Official website of Vincent Leguide, French entrepreneur in AI infrastructure, sustainable computing and business development. Founder of CORE, CES judge.',
+  icons: { icon: [{ url: '/favicon.ico', sizes: '16x16 32x32 48x48' }, { url: '/icon.svg', type: 'image/svg+xml', sizes: 'any' }, { url: '/icon-96.png', type: 'image/png', sizes: '96x96' }, { url: '/icon-192.png', type: 'image/png', sizes: '192x192' }], apple: { url: '/apple-touch-icon.png', sizes: '180x180' } }, openGraph: { type: 'website', locale: 'en_US', siteName: 'Vincent Leguide', title: 'Vincent Leguide — AI Infrastructure, Business & Products', description: 'From sustainable data centers to Silicon Valley, and now CORE. Explore the projects as worlds, or read the profile in two minutes.' }, twitter: { card: 'summary_large_image' }
 };
 export const viewport: Viewport = { themeColor: '#03050a', viewportFit: 'cover' };
 const destinations = projects.map(({ slug, name, accent, category }) => ({ slug, name, accent, category }));

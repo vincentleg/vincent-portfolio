@@ -74,7 +74,7 @@ test('Mission Control opens from plain HTML, before any script has arrived', asy
 });
 test('the waiting picture fills the screen, and no page or feed text carries an email address', async ({ page, request }) => {
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); for (const route of ['/', '/#galaxy']) { await page.goto('about:blank'); await page.goto(route); const style = await page.locator('.universe').evaluate(e => { const s = getComputedStyle(e, '::after'); return [s.backgroundSize, s.backgroundPosition, s.backgroundImage.split('url(').length - 1]; }); expect(style).toEqual(['cover, cover', '50% 50%, 50% 50%', 2]); }
-  const pages = [...(await (await request.get('/sitemap.xml')).text()).matchAll(/<loc>([^<]+)/g)].map(m => new URL(m[1]).pathname); expect(pages.length).toBe(projects.length + 5);
+  const pages = [...(await (await request.get('/sitemap.xml')).text()).matchAll(/<loc>([^<]+)/g)].map(m => new URL(m[1]).pathname); expect(pages.length).toBe(projects.length + 4); expect(pages).not.toContain('/profile');
   for (const path of [...pages, '/sitemap.xml', '/robots.txt']) for (const headers of [undefined, { RSC: '1' }]) expect((await (await request.get(path, { headers })).text()).match(/[\w.+-]+@[\w-]+\.(com|net|org|fr|io|test)\b/g), path).toBeNull();
   const item = '<item><title>By someone@example.test</title><link>https://notebookfromthevalley.com/a/</link><dc:creator>someone@example.test</dc:creator><pubDate>Mon, 01 Jun 2026 08:00:00 +0000</pubDate><description>Write to someone@example.test today</description></item>'; expect(JSON.stringify(readFeed(item, 1))).not.toContain('@');
 });
